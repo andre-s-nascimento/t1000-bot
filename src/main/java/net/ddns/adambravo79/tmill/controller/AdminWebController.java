@@ -57,6 +57,7 @@ import net.ddns.adambravo79.tmill.service.BirthdayService;
 import net.ddns.adambravo79.tmill.service.DailyDigestService;
 import net.ddns.adambravo79.tmill.service.DailyReleasesService;
 import net.ddns.adambravo79.tmill.service.EasterEggService;
+import net.ddns.adambravo79.tmill.service.MexilhaoRankingScheduler;
 import net.ddns.adambravo79.tmill.service.MigrationService;
 import net.ddns.adambravo79.tmill.service.PodcastPublisherService;
 import net.ddns.adambravo79.tmill.service.ReminderDispatcher;
@@ -168,6 +169,7 @@ public class AdminWebController {
     private final SalaVipConfigService salaVipConfigService;
     private final TorrentLaunchService torrentLaunchService;
     private final ReminderDispatcher reminderDispatcher;
+    private final MexilhaoRankingScheduler mexlhaoRankingScheduler;
 
     // =========================================================================
     // @Value
@@ -1126,6 +1128,32 @@ public class AdminWebController {
         return Map.of(
                 "total", birthdayRepository.count(),
                 "birthdays", birthdayRepository.findAll());
+    }
+
+    @PostMapping("/test-mexilhao-ranking")
+    public String testMexilhaoRanking(
+            @RequestParam("chatIdOrigem") Long chatIdOrigem,
+            @RequestParam("chatIdDestino") Long chatIdDestino,
+            @RequestParam(value = "tipo", defaultValue = "diario") String tipo,
+            RedirectAttributes redirectAttributes) {
+        try {
+            // O Scheduler busca os dados do Origem, mas envia para o Destino
+            mexlhaoRankingScheduler.publishManual(chatIdOrigem, chatIdDestino, tipo);
+
+            redirectAttributes.addFlashAttribute(
+                    SUCCESS,
+                    "Ranking "
+                            + tipo
+                            + " gerado a partir do chat "
+                            + chatIdOrigem
+                            + " e enviado para "
+                            + chatIdDestino);
+        } catch (Exception e) {
+            log.error("Erro ao disparar ranking manual do Mexilhão", e);
+            redirectAttributes.addFlashAttribute(
+                    ERROR, "Erro ao disparar ranking: " + e.getMessage());
+        }
+        return REDIRECT_ADMIN_WEB;
     }
 
     // =========================================================================
