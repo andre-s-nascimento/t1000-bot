@@ -12,7 +12,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.ddns.adambravo79.tmill.controller.AudioHandler;
 import net.ddns.adambravo79.tmill.controller.CommandHandler;
+import net.ddns.adambravo79.tmill.service.MexilhaoRankingService;
 import net.ddns.adambravo79.tmill.telegram.core.GroupAuthorizationService;
+import net.ddns.adambravo79.tmill.telegram.core.TelegramFacade;
 import net.ddns.adambravo79.tmill.util.LogSanitizer;
 
 @Slf4j
@@ -23,6 +25,8 @@ public class MessageUpdateRuleHandler implements UpdateHandler, MessageUpdateRul
     private final GroupAuthorizationService authService;
     private final CommandHandler commandHandler;
     private final AudioHandler audioHandler;
+    private final MexilhaoRankingService mexlhaoRankingService;
+    private final TelegramFacade telegramFacade;
 
     @Override
     public Matcher<Message> matcher() {
@@ -71,6 +75,46 @@ public class MessageUpdateRuleHandler implements UpdateHandler, MessageUpdateRul
                             "🔗 Link detectado no chat {}: '{}'",
                             LogSanitizer.sanitizeId(chatId),
                             LogSanitizer.sanitizeMessageText(text));
+
+                    // 🦪 INGESTÃO AUTOMÁTICA DO MEXILHÃO
+                    if (text.contains("mexilhao.io/r/")) {
+                        try {
+                            String fallbackName =
+                                    update.message().from() != null
+                                            ? update.message().from().firstName()
+                                                    + " "
+                                                    + (update.message().from().lastName() != null
+                                                            ? update.message().from().lastName()
+                                                            : "")
+                                            : "Desconhecido";
+                            fallbackName = fallbackName.trim();
+
+                            boolean saved =
+                                    mexlhaoRankingService.ingest(chatId, text, fallbackName);
+
+                            if (saved) {
+                                log.info(
+                                        "🦪 Mexilhão: nova jogada registrada para {}.",
+                                        fallbackName);
+                            } else {
+                                log.info(
+                                        "🦪 Mexilhão: jogada de {} ignorada (já registrada ou"
+                                                + " inválida).",
+                                        fallbackName);
+
+                                // OPCIONAL: Avisar no grupo que a pessoa já jogou
+                                telegramFacade.enviarMensagem(
+                                        chatId,
+                                        "⚠️ "
+                                                + fallbackName
+                                                + ", você já"
+                                                + " registrou sua jogada do Mexilhão hoje!");
+                            }
+                        } catch (Exception e) {
+                            log.error("❌ Erro ao processar link do Mexilhão", e);
+                        }
+                    }
+
                 } else {
                     log.debug(
                             "📝 Texto ignorado no chat {}: '{}'",

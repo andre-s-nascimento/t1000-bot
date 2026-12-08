@@ -132,14 +132,20 @@ public record FeatureFlagDefinition(
 **Ordem de precedência no boot:**
 
 1. **Defaults hardcoded** em `registerKnownFlags` (ex.: `podcast.enabled` = `true`).
-2. **`application.properties`** (via `Environment.getProperty("podcast.enabled")`) — sobrepõe o default.
-3. **`feature-flags.json`** (se existir) — sobrepõe tudo, exceto flags `readOnly`.
+2. **`application.properties`** (via `Environment.getProperty("podcast.enabled")`) - sobrepõe o default.
+3. **`feature-flags.json`** (se existir) - sobrepõe tudo, exceto flags `readOnly`.
 
 ---
 
 ## Catálogo de flags
 
-### Alta prioridade — Onda 3.5.1
+### Novas funcionalidades (v2.14.0+)
+
+| Flag                       | Default | Editável | O que controla                                                    |
+| -------------------------- | ------- | -------- | ----------------------------------------------------------------- |
+| `mexilhao.ranking.enabled` | `true`  | ✅       | Disparo e agendamento do Ranking Mexilhão (diário/semanal/mensal) |
+
+### Alta prioridade - Onda 3.5.1
 
 | Flag                              | Default | Editável | O que controla                                           |
 | --------------------------------- | ------- | -------- | -------------------------------------------------------- |
@@ -149,7 +155,7 @@ public record FeatureFlagDefinition(
 | `easter.eggs.enabled`             | `true`  | ✅       | Easter eggs nas buscas de filmes                         |
 | `admin.features.toggle-enabled`   | `true`  | ✅       | Permite alterar flags via painel admin                   |
 
-### Média prioridade — Onda 3.5.2
+### Média prioridade - Onda 3.5.2
 
 | Flag                                  | Default | Editável | O que controla                                 |
 | ------------------------------------- | ------- | -------- | ---------------------------------------------- |
@@ -159,7 +165,7 @@ public record FeatureFlagDefinition(
 | `podcast.fallback-text.enabled`       | `true`  | ✅       | Enviar roteiro como texto quando o áudio falha |
 | `ai.digest.custom-period.enabled`     | `true`  | ✅       | Permitir custom-digest com período arbitrário  |
 
-### Baixa prioridade — Onda 3.5.3
+### Baixa prioridade - Onda 3.5.3
 
 | Flag                              | Default | Editável | O que controla                                         |
 | --------------------------------- | ------- | -------- | ------------------------------------------------------ |
@@ -233,7 +239,7 @@ public record FeatureFlagDefinition(
 #### `tmdb.cache.enabled`
 
 - **Onde é usada:** `MovieService.buscarPorId` (via `CacheManager` programático).
-- **Comportamento:** se desabilitada, o cache `movieDetails` é ignorado — cada request
+- **Comportamento:** se desabilitada, o cache `movieDetails` é ignorado - cada request
   consulta o TMDB do zero.
 - **Caso de uso:** TMDB retornando dados errados; cache servindo resposta antiga.
 
@@ -251,7 +257,7 @@ public record FeatureFlagDefinition(
   - `AUDIO_PROCESSED_SUCCESS`/`ERROR` (log padrão, **sempre**)
   - `KAFKA_AUDIT` (audit trail, **só se a flag estiver on**)
 - **Caso de uso:** correlação com logs do broker Kafka, análise de volume de eventos.
-- **Default:** `false` — audit é opcional.
+- **Default:** `false` - audit é opcional.
 
 #### `worldcup.enabled`
 
@@ -289,7 +295,7 @@ public record FeatureFlagDefinition(
 - **Read-only:** exige restart para alterar.
 - **Caso de uso:** ligar apenas durante a migração real.
 
-### `reminders.enabled`
+#### `reminders.enabled`
 
 **Default:** `true`
 **Env var:** `REMINDERS_ENABLED`
@@ -301,7 +307,7 @@ public record FeatureFlagDefinition(
 **Comportamento:**
 
 - Se `true`: `ReminderScheduler` agenda todos os reminders habilitados; `ReminderDispatcher` envia no horário do cron.
-- Se `false`: o scheduler **continua agendado**, mas o `ReminderDispatcher` pula o envio (log: `📴 Reminder '...' ignorado — flag 'reminders.enabled' desabilitada`) e registra métrica `reminder_dispatch_skipped`.
+- Se `false`: o scheduler **continua agendado**, mas o `ReminderDispatcher` pula o envio (log: `📴 Reminder '...' ignorado - flag 'reminders.enabled' desabilitada`) e registra métrica `reminder_dispatch_skipped`.
 
 **Quando usar `false`:**
 
@@ -309,10 +315,20 @@ public record FeatureFlagDefinition(
 - Manutenção no Telegram (ex.: troca de bot, rate limit).
 - Debug de comportamento do scheduler (agendar sem disparar).
 
-**Nota:** o `ReminderDispatcher.dispatchToChat()` (teste manual pelo admin) **não** valida essa flag — é ação explícita do admin.
+**Nota:** o `ReminderDispatcher.dispatchToChat()` (teste manual pelo admin) **não** valida essa flag - é ação explícita do admin.
 
-**Adicionada em:** v2.9.0
-**Total de flags:** 24 (era 23)
+#### `mexilhao.ranking.enabled`
+
+- **Onde é usada:** `MexilhaoRankingScheduler` (métodos `publishDailyEvening`, `publishWeekly` e `publishMonthly`).
+- **Comportamento:**
+  - Se `true`: O scheduler agenda o envio automático do ranking diário (19h), semanal (domingo 19h) e mensal (dia 1º ao meio-dia).
+  - Se `false`: O scheduler não dispara nada automaticamente, **mas** os comandos `t1000 ranking ...` e os endpoints de teste manual no painel admin (`/admin-web/test-mexilhao-ranking` e `/admin/mexilhao/ranking/test`) continuam funcionando.
+- **Caso de uso:** Pausar o envio automático do ranking durante um período de manutenção ou testes, sem desativar completamente o módulo.
+- **Default:** `true`.
+- **Adicionada em:** v2.14.0.
+
+**Total de flags:** 25
+
 ---
 
 ## Como usar o painel admin
@@ -438,7 +454,7 @@ config/feature-flags.json
 config/feature-flags.json.tmp
 ```
 
-**Não versione** o arquivo — ele é estado de runtime, não configuração.
+**Não versione** o arquivo - ele é estado de runtime, não configuração.
 
 ---
 
@@ -461,7 +477,7 @@ registerBoolReadOnly("minha.nova.flag", false, "Requer restart para alterar");
 ### 2. Documentar o default em `application.properties`
 
 ```properties
-# Seção 12.1 — Alta prioridade
+# Seção 12.1 - Alta prioridade
 minha.nova.flag=${MINHA_NOVA_FLAG:true}
 ```
 
@@ -475,7 +491,7 @@ export MINHA_NOVA_FLAG=false
 
 ```java
 if (!featureFlags.isEnabled("minha.nova.flag")) {
-    log.info("🛑 Funcionalidade desabilitada por feature flag — pulando.");
+    log.info("🛑 Funcionalidade desabilitada por feature flag - pulando.");
     return;
 }
 ```
@@ -527,7 +543,7 @@ Suba em dev, acesse `/admin-web` → aba Features, confirme que a nova flag apar
 - **Cache:** algumas features são cacheadas (`@Cacheable`). Ex.: `MovieService.buscarPorId`
   tem cache por `id`; mudar `easter.eggs.enabled` não invalida o cache. Espere o TTL
   (`expireAfterWrite=1h` em `CaffeineConfig`).
-- **Cron:** features que rodam por cron (`podcast`, `daily.releases`) — e reminders configuráveis via tabela `reminders`
+- **Cron:** features que rodam por cron (`podcast`, `daily.releases`) - e reminders configuráveis via tabela `reminders`
 - **Flags guarda-chuva:** hoje `admin.features.toggle-enabled` **não bloqueia** o toggle
   (só `toggleWithCheck` respeita). Se você desligou a guarda-chuva esperando congelar o
   painel, esse comportamento ainda não está ativo.
@@ -567,6 +583,12 @@ Suba em dev, acesse `/admin-web` → aba Features, confirme que a nova flag apar
 - Verifique `tmdb.cache.enabled`. Se off, cada request consulta o TMDB do zero (mais lento).
 - Verifique também se o `CacheManager` está configurado (`CaffeineConfig`).
 
+### Ranking Mexilhão não está sendo enviado automaticamente
+
+- Verifique a flag `mexilhao.ranking.enabled` no painel admin.
+- Verifique se a property `mexilhao.ranking.publish-chat-ids` está configurada no `application.properties` com os IDs corretos (separados por vírgula).
+- Verifique os logs do `MexilhaoRankingScheduler`: se ele logar `Mexilhão ranking habilitado, mas nenhum publish-chat-ids configurado — skip`, o problema é a falta de IDs na property.
+
 ---
 
 ## Referências
@@ -577,5 +599,5 @@ Suba em dev, acesse `/admin-web` → aba Features, confirme que a nova flag apar
 - Endpoints REST: `src/main/java/net/ddns/adambravo79/tmill/controller/AdminController.java`
 - Endpoints Web: `src/main/java/net/ddns/adambravo79/tmill/controller/AdminWebController.java`
 - Configuração: `src/main/resources/application.properties` (seção 12)
-- [Arquivos de Configuração](config-files.md) — guia geral dos JSONs externos
+- [Arquivos de Configuração](config-files.md) - guia geral dos JSONs externos
 - Filtro Prometheus: `src/main/java/net/ddns/adambravo79/tmill/config/PrometheusFeatureFlagFilter.java`

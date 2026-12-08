@@ -60,6 +60,7 @@ import net.ddns.adambravo79.tmill.service.BirthdayService;
 import net.ddns.adambravo79.tmill.service.DailyDigestService;
 import net.ddns.adambravo79.tmill.service.DailyReleasesService;
 import net.ddns.adambravo79.tmill.service.EasterEggService;
+import net.ddns.adambravo79.tmill.service.MexilhaoRankingScheduler;
 import net.ddns.adambravo79.tmill.service.MigrationService;
 import net.ddns.adambravo79.tmill.service.PodcastPublisherService;
 import net.ddns.adambravo79.tmill.service.SalaVipService;
@@ -126,6 +127,7 @@ public class AdminController {
     private final SalaVipService salaVipService;
     private final SalaVipConfigService salaVipConfigService;
     private final TorrentLaunchService torrentLaunchService;
+    private final MexilhaoRankingScheduler mexilhaoRankingScheduler;
 
     @Value("${worldcup.enabled:false}")
     private boolean worldcupEnabled;
@@ -589,11 +591,10 @@ public class AdminController {
             result.put(
                     "sorteio",
                     Map.of(
-                            "texto", override.response() != null ? override.response() : "",
+                            "texto",
+                            override.response() != null ? override.response() : "",
                             "animacao",
-                                    override.animation() != null
-                                            ? override.animation()
-                                            : "Nenhuma"));
+                            override.animation() != null ? override.animation() : "Nenhuma"));
         } else {
             result.put("response", "Nenhuma regra encontrada");
             result.put("animation", null);
@@ -650,7 +651,9 @@ public class AdminController {
     /**
      * Testa Azure TTS com mensagem fixa.
      *
-     * <p><b>KI-001 fix:</b> agora retorna HTTP 500 se {@code enviarMidia} retornar {@code false}
+     * <p>
+     * <b>KI-001 fix:</b> agora retorna HTTP 500 se {@code enviarMidia} retornar
+     * {@code false}
      * (mídia e fallback falharam), em vez de reportar falso sucesso.
      */
     @GetMapping("/test-azure-tts")
@@ -706,7 +709,9 @@ public class AdminController {
     /**
      * Sintetiza e envia áudio para um chat.
      *
-     * <p><b>KI-001 fix:</b> agora retorna HTTP 500 se {@code enviarMidia} retornar {@code false}.
+     * <p>
+     * <b>KI-001 fix:</b> agora retorna HTTP 500 se {@code enviarMidia} retornar
+     * {@code false}.
      */
     @PostMapping("/fala-t1000-tts")
     public ResponseEntity<String> falaT1000Tts(
@@ -832,10 +837,13 @@ public class AdminController {
     /**
      * Resolve o chat alvo dos endpoints admin.
      *
-     * @param chatIdParam chatId informado explicitamente na request (pode ser {@code null})
-     * @param allowShowcaseFallback se {@code true}, cai no showcase quando não houver ownerId nem
-     *     digestChatId. Se {@code false}, retorna {@code 0} nesse caso (chamador deve responder
-     *     400)
+     * @param chatIdParam           chatId informado explicitamente na request (pode
+     *                              ser {@code null})
+     * @param allowShowcaseFallback se {@code true}, cai no showcase quando não
+     *                              houver ownerId nem
+     *                              digestChatId. Se {@code false}, retorna
+     *                              {@code 0} nesse caso (chamador deve responder
+     *                              400)
      * @return chatId alvo, ou {@code 0} se nada estiver disponível
      */
     private long resolveAdminTargetChatId(Long chatIdParam, boolean allowShowcaseFallback) {
@@ -885,16 +893,23 @@ public class AdminController {
     /**
      * Envia mídia ou texto para o chat alvo.
      *
-     * <p><b>KI-001 fix:</b> retorna {@code true} apenas quando a entrega foi confirmada.
+     * <p>
+     * <b>KI-001 fix:</b> retorna {@code true} apenas quando a entrega foi
+     * confirmada.
      *
      * <ul>
-     *   <li>Mídia (URL) → delega para {@code enviarMidia}. Se ele retornar {@code true}, sucesso.
-     *   <li>Se {@code enviarMidia} retornar {@code false} OU lançar exceção, tenta fallback de
-     *       texto. Se o texto for entregue, ainda conta como sucesso (o usuário recebeu algo).
-     *   <li>Sem animação válida → envia texto direto; se o texto for entregue, sucesso.
+     * <li>Mídia (URL) → delega para {@code enviarMidia}. Se ele retornar
+     * {@code true}, sucesso.
+     * <li>Se {@code enviarMidia} retornar {@code false} OU lançar exceção, tenta
+     * fallback de
+     * texto. Se o texto for entregue, ainda conta como sucesso (o usuário recebeu
+     * algo).
+     * <li>Sem animação válida → envia texto direto; se o texto for entregue,
+     * sucesso.
      * </ul>
      *
-     * <p>Só retorna {@code false} quando <b>nenhum</b> canal conseguiu entregar.
+     * <p>
+     * Só retorna {@code false} quando <b>nenhum</b> canal conseguiu entregar.
      */
     private boolean sendTestResponse(
             long targetChatId, AutoResponseOverride response, String finalMsg) {
@@ -933,7 +948,8 @@ public class AdminController {
     }
 
     /**
-     * Envia texto puro como fallback. Retorna {@code true} se a entrega foi confirmada (sem
+     * Envia texto puro como fallback. Retorna {@code true} se a entrega foi
+     * confirmada (sem
      * exceção do Telegram), {@code false} caso contrário.
      */
     private boolean fallbackToText(long chatId, String message) {
@@ -1038,21 +1054,30 @@ public class AdminController {
     }
 
     /**
-     * Reenvia o podcast de uma semana completa (sexta 12:00 → sexta 11:59) escolhendo a
+     * Reenvia o podcast de uma semana completa (sexta 12:00 → sexta 11:59)
+     * escolhendo a
      * sexta-alvo.
      *
-     * <p>Exemplos:
+     * <p>
+     * Exemplos:
      *
      * <ul>
-     *   <li>{@code POST /admin/podcast/resend} → usa a última sexta-feira a partir de hoje
-     *   <li>{@code POST /admin/podcast/resend?friday=2026-10-09} → usa exatamente 09/10/2026
-     *   <li>{@code POST /admin/podcast/resend?friday=2026-10-09&chatId=-100123} → envia só para
-     *       esse chat
+     * <li>{@code POST /admin/podcast/resend} → usa a última sexta-feira a partir de
+     * hoje
+     * <li>{@code POST /admin/podcast/resend?friday=2026-10-09} → usa exatamente
+     * 09/10/2026
+     * <li>{@code POST /admin/podcast/resend?friday=2026-10-09&chatId=-100123} →
+     * envia só para
+     * esse chat
      * </ul>
      *
-     * <p>O período gerado é: {@code friday - 7 dias @ 12:00} até {@code friday @ 11:59}.
+     * <p>
+     * O período gerado é: {@code friday - 7 dias @ 12:00} até
+     * {@code friday @ 11:59}.
      *
-     * <p>Caso de uso típico: a publicação de sexta falhou e você quer reenviar na segunda-feira
+     * <p>
+     * Caso de uso típico: a publicação de sexta falhou e você quer reenviar na
+     * segunda-feira
      * seguinte.
      */
     @PostMapping("/podcast/resend")
@@ -1277,7 +1302,9 @@ public class AdminController {
     /**
      * Altera uma feature flag em runtime.
      *
-     * <p>🔧 FIX: sempre retorna JSON com Content-Type correto, inclusive em erros, para que o
+     * <p>
+     * 🔧 FIX: sempre retorna JSON com Content-Type correto, inclusive em erros,
+     * para que o
      * frontend (fetch + resp.json()) não quebre com "Unexpected token '<'".
      */
     @PostMapping(value = "/features/{key}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -1377,5 +1404,40 @@ public class AdminController {
     public ResponseEntity<String> reloadTorrent() {
         torrentLaunchService.carregar();
         return ResponseEntity.ok("Lançamentos torrent recarregados");
+    }
+
+    // ========================= MEXILHÃO =========================
+
+    @PostMapping("/mexilhao/ranking/test")
+    public ResponseEntity<String> testMexilhaoRanking(
+            @RequestParam(value = "tipo", defaultValue = "diario") String tipo,
+            @RequestParam(value = "chatIdOrigem", required = false) Long chatIdOrigem,
+            @RequestParam(value = "chatIdDestino", required = false) Long chatIdDestino) {
+        try {
+            if (chatIdOrigem != null && chatIdDestino != null) {
+                // Disparo cruzado (Lê de um, envia para outro)
+                mexilhaoRankingScheduler.publishManual(chatIdOrigem, chatIdDestino, tipo);
+                return ResponseEntity.ok(
+                        "✅ Ranking "
+                                + tipo
+                                + " lido de "
+                                + chatIdOrigem
+                                + " e enviado para "
+                                + chatIdDestino);
+            } else {
+                // Disparo normal (para a lista do application.properties)
+                // No AdminController.java
+                switch (tipo.toLowerCase()) {
+                    case "semanal" -> mexilhaoRankingScheduler.publishWeekly();
+                    case "mensal" -> mexilhaoRankingScheduler.publishMonthly();
+                    default -> mexilhaoRankingScheduler.publishDailyEvening(); // <-- Alterado aqui
+                }
+                return ResponseEntity.ok("✅ Ranking " + tipo + " disparado para os chats padrão.");
+            }
+        } catch (Exception e) {
+            log.error("Erro ao testar ranking do Mexilhão", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("❌ Erro ao disparar ranking: " + e.getMessage());
+        }
     }
 }

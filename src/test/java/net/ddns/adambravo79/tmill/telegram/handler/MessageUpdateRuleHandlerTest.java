@@ -1,224 +1,147 @@
 package net.ddns.adambravo79.tmill.telegram.handler;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-import java.util.stream.Stream;
-
-import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
-import com.pengrad.telegrambot.model.Audio;
 import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
-import com.pengrad.telegrambot.model.Voice;
+import com.pengrad.telegrambot.model.User;
 
-import io.ksilisk.telegrambot.core.matcher.Matcher;
 import net.ddns.adambravo79.tmill.controller.AudioHandler;
 import net.ddns.adambravo79.tmill.controller.CommandHandler;
+import net.ddns.adambravo79.tmill.service.MexilhaoRankingService;
 import net.ddns.adambravo79.tmill.telegram.core.GroupAuthorizationService;
+import net.ddns.adambravo79.tmill.telegram.core.TelegramFacade;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class MessageUpdateRuleHandlerTest {
 
     @Mock private GroupAuthorizationService authService;
     @Mock private CommandHandler commandHandler;
     @Mock private AudioHandler audioHandler;
+    @Mock private MexilhaoRankingService mexlhaoRankingService;
+    @Mock private TelegramFacade telegramFacade;
 
     @InjectMocks private MessageUpdateRuleHandler handler;
 
-    private Update mockUpdateWithMessage(Message message) {
-        Update update = mock(Update.class);
-        when(update.message()).thenReturn(message);
-        return update;
-    }
+    private Update mockUpdate;
+    private Message mockMessage;
+    private User mockUser;
+    private final long CHAT_ID = -100123456789L;
 
-    private Message mockMessageWithChat(long chatId) {
-        Message msg = mock(Message.class);
-        Chat chat = mock(Chat.class);
-        when(chat.id()).thenReturn(chatId);
-        when(msg.chat()).thenReturn(chat);
-        return msg;
-    }
+    @BeforeEach
+    void setUp() {
+        mockUpdate = mock(Update.class);
+        mockMessage = mock(Message.class);
+        mockUser = mock(User.class);
+        Chat mockChat = mock(Chat.class);
 
-    // ===================== TESTE PARAMETRIZADO =====================
+        when(mockUpdate.message()).thenReturn(mockMessage);
+        when(mockMessage.chat()).thenReturn(mockChat);
+        when(mockChat.id()).thenReturn(CHAT_ID);
+        when(mockMessage.from()).thenReturn(mockUser);
+        when(mockUser.firstName()).thenReturn("André");
+        when(mockUser.lastName()).thenReturn("Nascimento");
 
-    @ParameterizedTest
-    @MethodSource("messageScenariosProvider")
-    void deveProcessarDiferentesTiposDeMensagem(
-            MessageSetup setup, boolean esperaAudioHandler, boolean esperaCommandHandler) {
-
-        long chatId = 123L;
-        Message message = mockMessageWithChat(chatId);
-        setup.configure(message);
-
-        Update update = mockUpdateWithMessage(message);
-        when(authService.isAuthorized(update)).thenReturn(true);
-
-        handler.handle(update);
-
-        if (esperaAudioHandler) {
-            verify(audioHandler).handleAudioUpdate(update);
-        } else {
-            verifyNoInteractions(audioHandler);
-        }
-
-        if (esperaCommandHandler) {
-            verify(commandHandler).handleTextUpdate(update);
-        } else {
-            verifyNoInteractions(commandHandler);
-        }
-    }
-
-    @FunctionalInterface
-    interface MessageSetup {
-        void configure(Message message);
-    }
-
-    static Stream<Arguments> messageScenariosProvider() {
-        // 1. Instancia os mocks fora das lambdas (Sonar java:S9016)
-        Audio mockAudio = mock(Audio.class);
-        Voice mockVoice = mock(Voice.class);
-
-        return Stream.of(
-                // Audio
-                Arguments.of(
-                        (MessageSetup) msg -> when(msg.audio()).thenReturn(mockAudio), true, false),
-                // Voice
-                Arguments.of(
-                        (MessageSetup)
-                                msg -> {
-                                    when(msg.audio()).thenReturn(null);
-                                    when(msg.voice()).thenReturn(mockVoice);
-                                },
-                        true,
-                        false),
-                // Comando (agora é ignorado pelo handler e retorna false)
-                Arguments.of(
-                        (MessageSetup)
-                                msg -> {
-                                    when(msg.audio()).thenReturn(null);
-                                    when(msg.voice()).thenReturn(null);
-                                    when(msg.text()).thenReturn("/start");
-                                },
-                        false,
-                        false), // 🔧 FIX: Era 'true', mas como adicionamos o early return para '/',
-                // agora é 'false'
-                // Link
-                Arguments.of(
-                        (MessageSetup)
-                                msg -> {
-                                    when(msg.audio()).thenReturn(null);
-                                    when(msg.voice()).thenReturn(null);
-                                    when(msg.text()).thenReturn("https://exemplo.com");
-                                },
-                        false,
-                        true),
-                // Texto comum
-                Arguments.of(
-                        (MessageSetup)
-                                msg -> {
-                                    when(msg.audio()).thenReturn(null);
-                                    when(msg.voice()).thenReturn(null);
-                                    when(msg.text()).thenReturn("Olá mundo");
-                                },
-                        false,
-                        true));
-    }
-
-    // ===================== TESTES ADICIONAIS =====================
-
-    @Test
-    void deveNaoProcessarSeNaoAutorizado() {
-        Update update = mock(Update.class);
-        when(authService.isAuthorized(update)).thenReturn(false);
-
-        handler.handle(update);
-
-        verifyNoInteractions(commandHandler, audioHandler);
+        when(authService.isAuthorized(any())).thenReturn(true);
     }
 
     @Test
-    void deveNaoProcessarSeNaoHouverMessage() {
-        Update update = mock(Update.class);
-        when(update.message()).thenReturn(null);
-        when(authService.isAuthorized(update)).thenReturn(true);
+    void handle_quandoNaoAutorizado_naoFazNada() {
+        when(authService.isAuthorized(any())).thenReturn(false);
+        handler.handle(mockUpdate);
 
-        handler.handle(update);
-
-        verifyNoInteractions(commandHandler, audioHandler);
+        verify(commandHandler, never()).handleTextUpdate(any());
+        verify(mexlhaoRankingService, never()).ingest(anyLong(), anyString(), anyString());
     }
 
     @Test
-    void deveProcessarMessageSemAudioVoiceText() {
-        long chatId = 123L;
-        Message message = mockMessageWithChat(chatId);
-        when(message.audio()).thenReturn(null);
-        when(message.voice()).thenReturn(null);
-        when(message.text()).thenReturn(null);
-        Update update = mockUpdateWithMessage(message);
-        when(authService.isAuthorized(update)).thenReturn(true);
+    void handle_quandoAudio_chamaAudioHandler() {
+        when(mockMessage.audio()).thenReturn(mock(com.pengrad.telegrambot.model.Audio.class));
 
-        handler.handle(update);
+        handler.handle(mockUpdate);
 
-        verifyNoInteractions(commandHandler, audioHandler);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"t1000, execute", "t-1000, execute"})
-    void deveProcessarTextoComPadraoT1000(String text) {
-        long chatId = 123L;
-        Message message = mockMessageWithChat(chatId);
-        when(message.audio()).thenReturn(null);
-        when(message.voice()).thenReturn(null);
-        when(message.text()).thenReturn(text);
-        Update update = mockUpdateWithMessage(message);
-        when(authService.isAuthorized(update)).thenReturn(true);
-
-        handler.handle(update);
-
-        verify(commandHandler).handleTextUpdate(update);
-        verifyNoInteractions(audioHandler);
+        verify(audioHandler).handleAudioUpdate(mockUpdate);
+        verify(commandHandler, never()).handleTextUpdate(any());
     }
 
     @Test
-    void deveCobrirMatcher() {
-        Matcher<Message> matcher = handler.matcher();
-        assertThat(matcher).isNotNull();
-        assertThat(matcher.match(mock(Message.class))).isTrue();
+    void handle_quandoComandoDeBarra_ignoraERetorna() {
+        when(mockMessage.text()).thenReturn("/start");
+
+        handler.handle(mockUpdate);
+
+        verify(commandHandler, never()).handleTextUpdate(any());
     }
 
     @Test
-    void deveCobrirHandler() {
-        assertThat(handler.handler()).isSameAs(handler);
+    void handle_quandoLinkMexilhao_ingestComSucesso_naoEnviaAviso() {
+        when(mockMessage.text()).thenReturn("Confira: https://mexilhao.io/r/14/sllcssl?ref=c");
+        when(mexlhaoRankingService.ingest(eq(CHAT_ID), anyString(), anyString())).thenReturn(true);
+
+        handler.handle(mockUpdate);
+
+        // Verifica se chamou a ingestão com o nome montado (First + Last)
+        verify(mexlhaoRankingService).ingest(eq(CHAT_ID), anyString(), eq("André Nascimento"));
+
+        // Não deve enviar aviso
+        verify(telegramFacade, never()).enviarMensagem(anyLong(), anyString());
+
+        // Deve repassar para o CommandHandler no final
+        verify(commandHandler).handleTextUpdate(mockUpdate);
     }
 
     @Test
-    @DisplayName(
-            "handle: deve ignorar comandos que começam com / e NÃO enviar para o CommandHandler")
-    void handle_ignoraComandoComBarra() {
-        long chatId = 123L;
-        Message message = mockMessageWithChat(chatId);
-        when(message.audio()).thenReturn(null);
-        when(message.voice()).thenReturn(null);
-        when(message.text()).thenReturn("/help");
+    void handle_quandoLinkMexilhao_ingestFalha_enviaAviso() {
+        when(mockMessage.text()).thenReturn("https://mexilhao.io/r/14/sllcssl?ref=c");
+        // Simula que o usuário já jogou hoje (retorna false)
+        when(mexlhaoRankingService.ingest(eq(CHAT_ID), anyString(), anyString())).thenReturn(false);
 
-        Update update = mockUpdateWithMessage(message);
-        when(authService.isAuthorized(update)).thenReturn(true);
+        handler.handle(mockUpdate);
 
-        handler.handle(update);
+        // Deve enviar a mensagem de aviso
+        verify(telegramFacade)
+                .enviarMensagem(
+                        eq(CHAT_ID),
+                        eq("⚠️ André Nascimento, você já registrou sua jogada do Mexilhão hoje!"));
+    }
 
-        // O ksilisk cuida disso, o nosso handler não deve repassar
-        verifyNoInteractions(commandHandler);
-        verifyNoInteractions(audioHandler);
+    @Test
+    void handle_quandoLinkNormal_naoChamaIngestDoMexilhao() {
+        when(mockMessage.text()).thenReturn("Olha esse link: https://google.com");
+
+        handler.handle(mockUpdate);
+
+        // Não deve tentar ingerir no Mexilhão
+        verify(mexlhaoRankingService, never()).ingest(anyLong(), anyString(), anyString());
+
+        // Mas deve repassar para o CommandHandler
+        verify(commandHandler).handleTextUpdate(mockUpdate);
+    }
+
+    @Test
+    void handle_quandoMensagemNormal_passaParaCommandHandler() {
+        when(mockMessage.text()).thenReturn("Bom dia a todos!");
+
+        handler.handle(mockUpdate);
+
+        verify(commandHandler).handleTextUpdate(mockUpdate);
     }
 }

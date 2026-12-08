@@ -55,6 +55,7 @@ import net.ddns.adambravo79.tmill.service.BirthdayService;
 import net.ddns.adambravo79.tmill.service.DailyDigestService;
 import net.ddns.adambravo79.tmill.service.DailyReleasesService;
 import net.ddns.adambravo79.tmill.service.EasterEggService;
+import net.ddns.adambravo79.tmill.service.MexilhaoRankingScheduler;
 import net.ddns.adambravo79.tmill.service.MigrationService;
 import net.ddns.adambravo79.tmill.service.PodcastPublisherService;
 import net.ddns.adambravo79.tmill.service.ReminderDispatcher;
@@ -107,6 +108,7 @@ class AdminWebControllerTest {
     @Mock private SalaVipConfigService salaVipConfigService;
     @Mock private TorrentLaunchService torrentLaunchService;
     @Mock private ReminderDispatcher reminderDispatcher;
+    @Mock private MexilhaoRankingScheduler mexilhaoRankingScheduler;
 
     private AdminWebController controller;
     private MockMvc mockMvc;
@@ -142,10 +144,11 @@ class AdminWebControllerTest {
                         tmdbClient,
                         adminConfigService,
                         telegramModerationService,
-                        salaVipService, // ← adicionar
+                        salaVipService,
                         salaVipConfigService,
                         torrentLaunchService,
-                        reminderDispatcher); // ← adicionar
+                        reminderDispatcher,
+                        mexilhaoRankingScheduler);
 
         ReflectionTestUtils.setField(controller, "worldcupEnabled", true);
         ReflectionTestUtils.setField(controller, "ownerId", 999L);
@@ -1998,5 +2001,55 @@ class AdminWebControllerTest {
                         () -> ReflectionUtils.invokeMethod(method, controller, "alvo-inexistente"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Alvo desconhecido");
+    }
+
+    // =========================================================================
+    // MEXILHÃO
+    // =========================================================================
+
+    @Nested
+    @DisplayName("POST /admin-web/test-mexilhao-ranking")
+    class TestMexilhaoRanking {
+
+        @Test
+        @DisplayName("Sucesso: dispara publishManual e flash success")
+        void testMexilhaoRanking_sucesso() {
+            RedirectAttributes attrs = newRedirectAttributes();
+
+            // Executa o método do controller
+            String view = controller.testMexilhaoRanking(-100111L, -100222L, "diario", attrs);
+
+            assertThat(view).isEqualTo("redirect:/admin-web");
+
+            // Verifica se o scheduler foi chamado com os IDs corretos
+            verify(mexilhaoRankingScheduler).publishManual(-100111L, -100222L, "diario");
+
+            // Verifica se a mensagem de sucesso foi adicionada
+            String flash = attrs.getFlashAttributes().get("success").toString();
+            assertThat(flash)
+                    .contains("Ranking diario")
+                    .contains("gerado a partir do chat -100111")
+                    .contains("enviado para -100222");
+        }
+
+        @Test
+        @DisplayName("Exceção no scheduler: flash error")
+        void testMexilhaoRanking_excecao() {
+            // Simula um erro no scheduler
+            doThrow(new RuntimeException("Telegram offline"))
+                    .when(mexilhaoRankingScheduler)
+                    .publishManual(anyLong(), anyLong(), anyString());
+
+            RedirectAttributes attrs = newRedirectAttributes();
+
+            // Executa o método do controller
+            String view = controller.testMexilhaoRanking(-100111L, -100222L, "semanal", attrs);
+
+            assertThat(view).isEqualTo("redirect:/admin-web");
+
+            // Verifica se a mensagem de erro foi adicionada
+            String flash = attrs.getFlashAttributes().get("error").toString();
+            assertThat(flash).contains("Erro ao disparar ranking: Telegram offline");
+        }
     }
 }

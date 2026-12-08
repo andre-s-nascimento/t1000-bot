@@ -1,6 +1,6 @@
 # 🎬 T-1000 Bot
 
-> **Versão atual: v2.12.2** | Branch: `main` | Último build: 2026-11-20
+> **Versão atual: v2.14.0** | Branch: `main` | Último build: 2026-12-08
 >
 > _Evolução do T1000 Bot — de bot simples para plataforma de entretenimento inteligente, assíncrona e observável._
 
@@ -12,7 +12,7 @@ Bot para Telegram que **transcreve áudios** com IA (Whisper + refinamento OpenA
 ![Tests](https://img.shields.io/badge/tests-360%2B_passing-success)
 ![Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
-![Status](https://img.shields.io/badge/status-v2.12.2-blueviolet)
+![Status](https://img.shields.io/badge/status-v2.14.0-blueviolet)
 ![CI](https://github.com/andre-s-nascimento/t1000-bot/actions/workflows/ci.yml/badge.svg)
 
 ---
@@ -32,7 +32,7 @@ O **T1000-Bot** é uma plataforma de entretenimento para Telegram que combina:
 - 📺 Notificações de lançamentos de streaming (TMDB + Watchmode)
 - 💡 Registro de ideias dos usuários (MongoDB)
 - 🔨 **Moderação de grupos** (Mute/Unmute via comando, painel ou API)
-- 🎛️ **23 feature flags runtime** com persistência opcional em disco
+- 🎛️ **24 feature flags runtime** com persistência opcional em disco
 - ⚙️ Backend moderno com **Spring Boot 4.1.2**, **Java 21 (Virtual Threads)**, **Kafka**, **PostgreSQL**, **MongoDB** e **SQLite legado**
 
 🆕 **A partir da v2.7.1:** comandos do bot foram refatorados para uma **arquitetura de Handlers Especializados** (veja [Arquitetura](#arquitetura) abaixo).
@@ -72,7 +72,7 @@ util/
 | **Segurança**              | Cada comando lembrava de checar autorização        | `AbstractCommandHandler.processarComando` verifica sempre            |
 | **Tratamento de erro**     | Cada comando reimplementava try/catch              | `executarComProtecao` centraliza                                     |
 
-📖 **Documentação completa**: [Dev Guide → Arquitetura](./docs/dev-guide/arquitetura.md)
+📖 **Documentação completa**: [Dev Guide → Arquitetura](./dev-guide/arquitetura.md)
 
 ---
 
@@ -260,21 +260,11 @@ Para adicionar novos gatilhos, edite o arquivo `auto-responses.json` e recarregu
 curl -X POST http://localhost:8082/admin/reload-auto-responses
 ````
 
-### 🎛️ Feature Flags (23 no total)
+### 🎛️ Feature Flags (25 no total)
 
-Todas as funcionalidades críticas podem ser ligadas/desligadas em runtime via painel admin ou API.
+Todas as funcionalidades críticas (incluindo o agendamento do novo Ranking Mexilhão) podem ser ligadas/desligadas em runtime via painel admin (`🎛️ Features`) ou API REST, sem reiniciar a aplicação.
 
-📖 **Documentação completa**: [Dev Guide → Feature Flags](./docs/dev-guide/feature-flags.md)
-
-### 🎛️ Feature Flags (24 no total)
-
-Todas as funcionalidades críticas podem ser ligadas/desligadas em runtime via painel admin ou API.
-
-**Novas flags (v2.9.0):**
-
-| Flag                | Default | Descrição                                                        |
-| ------------------- | ------- | ---------------------------------------------------------------- |
-| `reminders.enabled` | `true`  | Envio de anúncios/lembretes configuráveis via `/admin/reminders` |
+📖 **Catálogo completo, detalhamento e guia de como adicionar novas flags**: [Dev Guide → Feature Flags](./dev-guide/feature-flags.md)
 
 ### 🔧 Administração (endpoints HTTP)
 
@@ -365,6 +355,7 @@ O projeto é organizado em serviços especializados. Veja abaixo cada um e como 
 | `BotAnalyticsService`                                                           | Persistência de conversas, interações e ideias no MongoDB.                              | Três repositórios: `BotConversationRepository`, `InteractionLogRepository`, `UserIdeaRepository`. |
 | `PrometheusFeatureFlagFilter`                                                   | Intercepta `/actuator/prometheus` e bloqueia se flag off.                               | `OncePerRequestFilter` — desacoplado do Actuator.                                                 |
 | 🆕 `AbstractCommandHandler` + handlers especializados                           | Roteamento de comandos (v2.7.1+)                                                        | Cada handler isolado, testável, com autorização centralizada.                                     |
+| `MexilhaoParserService` + `MexilhaoRankingService`                              | Extrai dados do mexlhao.io, consolida e ordena as profundidades por período.            | Cache em memória e regras isoladas de ranking.                                                    |
 
 ### 💡 Como criar um novo comando (exemplo: módulo de enquete)
 
@@ -380,7 +371,7 @@ O projeto é organizado em serviços especializados. Veja abaixo cada um e como 
    ```
 5. Pronto: o novo handler fica isolado, testável e com autorização automática.
 
-📖 Documentação: [Dev Guide → Arquitetura](./docs/dev-guide/arquitetura.md)
+📖 Documentação: [Dev Guide → Arquitetura](./dev-guide/arquitetura.md)
 
 ---
 
@@ -470,7 +461,7 @@ Opcionais:
 
 - `PODCAST_ENABLED`, `DAILY_RELEASES_ENABLED`, `REMINDERS_ENABLED`, etc.
 
-📖 Ver [Dev Guide → Feature Flags](./docs/dev-guide/feature-flags.md) para a lista completa.
+📖 Ver [Dev Guide → Feature Flags](./dev-guide/feature-flags.md) para a lista completa.
 
 ---
 
@@ -559,16 +550,16 @@ CommandHandler (roteador)
 
 ## 📚 Documentação de Desenvolvimento
 
-Toda a documentação técnica está em [`docs/dev-guide/`](./docs/dev-guide/):
+Toda a documentação técnica está em [`dev-guide/`](./dev-guide/):
 
-- 📖 [Dev Guide — Índice](./docs/dev-guide/README.md)
-- 🏗️ [Arquitetura](./docs/dev-guide/arquitetura.md) — **NOVO em v2.7.1**: handlers especializados, superclasse, roteador
-- 🎛️ [Feature Flags](./docs/dev-guide/feature-flags.md) — 23 flags runtime, catálogo, como adicionar e usar
-- ⚙️ [Arquivos de Configuração](./docs/dev-guide/config-files.md) — todos os JSONs do projeto (audio, groq, refinement, admin, worldcup, tmdb-aliases, feature-flags, prompts)
-- 🍿 [Sala VIP](./docs/dev-guide/salavip.md) — loader de JSON, sincronização, handler do Telegram
-- 🚀 [Fluxo de Desenvolvimento](./docs/dev-guide/fluxo-de-desenvolvimento.md) — branches, PRs, CI, releases
-- 📝 [PR Template](./docs/dev-guide/pr-template.md) — template de PR e issue
-- 🧪 [Testes e Cobertura](./docs/dev-guide/spotless-fallback.md) — Spotless, JaCoCo, fallback de formatação
+- 📖 [Dev Guide — Índice](./dev-guide/README.md)
+- 🏗️ [Arquitetura](./dev-guide/arquitetura.md) — **NOVO em v2.7.1**: handlers especializados, superclasse, roteador
+- 🎛️ [Feature Flags](./dev-guide/feature-flags.md) — 23 flags runtime, catálogo, como adicionar e usar
+- ⚙️ [Arquivos de Configuração](./dev-guide/config-files.md) — todos os JSONs do projeto (audio, groq, refinement, admin, worldcup, tmdb-aliases, feature-flags, prompts)
+- 🍿 [Sala VIP](./dev-guide/salavip.md) — loader de JSON, sincronização, handler do Telegram
+- 🚀 [Fluxo de Desenvolvimento](./dev-guide/fluxo-de-desenvolvimento.md) — branches, PRs, CI, releases
+- 📝 [PR Template](./dev-guide/pr-template.md) — template de PR e issue
+- 🧪 [Testes e Cobertura](./dev-guide/spotless-fallback.md) — Spotless, JaCoCo, fallback de formatação
 
 ---
 
@@ -668,7 +659,7 @@ src/main/java/net/ddns/adambravo79/tmill
 - **Ordem de precedência no boot**: defaults do `application.properties` → valores do JSON (exceto read-only).
 - **Flags read-only**: `migration.enabled` (requer restart).
 - **Guarda-chuva**: `admin.features.toggle-enabled` permite congelar o painel em cenários de auditoria.
-- 📖 Ver [Dev Guide → Feature Flags](./docs/dev-guide/feature-flags.md).
+- 📖 Ver [Dev Guide → Feature Flags](./dev-guide/feature-flags.md).
 
 ### 🧩 `MigrationService`
 
@@ -726,7 +717,7 @@ src/main/java/net/ddns/adambravo79/tmill
 - **`HelpCommandHandler`**: `/start`, `/help`, `/ajuda` (via ksilisk) e `start` (via roteador).
 - **`CommandHandler`**: roteador puro (sem lógica de negócio).
 
-📖 Ver [Dev Guide → Arquitetura](./docs/dev-guide/arquitetura.md).
+📖 Ver [Dev Guide → Arquitetura](./dev-guide/arquitetura.md).
 
 ---
 
@@ -741,6 +732,15 @@ Andre Nascimento
 ---
 
 ## 📋 Changelog resumido
+
+🆕 **v2.14.0 — Módulo Mexilhão** (2026-12-08)
+**Nova feature:**
+
+- ✅ **Ranking Mexilhão:** ingestão automática de links do mexlhao.io.
+- ✅ **Comandos:** `t1000 ranking diario/semanal/mensal mexilhao`.
+- ✅ **Scheduler:** disparos automáticos (19h diário, 19h domingo, 12h dia 1º).
+- ✅ **Painel Web:** cross-posting entre chats (Origem -> Destino).
+- ✅ **Regra de negócio:** limite de 1 jogada por dia por usuário.
 
 🆕 **v2.8.1 — Hotfix: Estabilidade do SilasCast e Ajustes Técnicos** (2026-11-06)
 

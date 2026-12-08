@@ -5,6 +5,48 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e o projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.14.0] — 2026-12-08
+
+### Adicionado
+
+#### Módulo Mexilhão (Ranking Diário, Semanal e Mensal)
+
+- **Novo módulo de gamificação e engajamento** baseado nas jogadas do site mexlhao.io. O bot agora detecta automaticamente quando os usuários colam o link do resultado no grupo e alimenta um ranking interno.
+- **Ingestão Automática**: O `MessageUpdateRuleHandler` intercepta mensagens contendo `mexilhao.io/r/`, extrai os dados via Regex tolerante e salva no banco. Se o usuário tentar colar duas vezes no mesmo dia, o bot envia um aviso no chat.
+- **Regra de Negócio (1 jogada/dia)**: O banco de dados garante a unicidade (`UNIQUE (chat_id, player_name, played_at)`), impedindo pontuações duplicadas.
+- **Múltiplos Rankings**:
+  - **Diário**: Exibe o resultado do dia (melhor jogada).
+  - **Semanal**: Fecha no domingo e soma a profundidade total de segunda a domingo.
+  - **Mensal**: Fecha no dia 1º e soma a profundidade de todo o mês anterior.
+- **Comandos no Telegram**:
+  - `t1000 ranking diario mexilhao [hoje | ontem | DD/MM]`
+  - `t1000 ranking semanal mexilhao [ultimo domingo | proximo domingo]`
+  - `t1000 ranking mensal mexilhao [atual | janeiro | novembro | DD/MM]`
+- **Scheduler Automático**: Envio automático do ranking diário às 19:00, semanal aos domingos às 19:00 e mensal no dia 1º às 12:00 (controlado pela flag `mexilhao.ranking.enabled`).
+- **Painel Web (`🎬 Conteúdo & Automação`)**: Novo card "Ranking Mexilhão" que permite disparar o ranking manualmente escolhendo o **Chat Origem** (onde os dados estão) e o **Chat Destino** (Showcase, por exemplo), e o **Tipo** (Diário, Semanal, Mensal).
+- **API REST**: Endpoint `POST /admin/mexilhao/ranking/test` para automações e testes via cURL.
+
+### Alterado
+
+- **`application.properties`**: Nova property `mexilhao.ranking.publish-chat-ids` para configurar os canais padrão de envio (separados por vírgula).
+- **`FeatureFlagAdminService`**: Registro da flag `mexilhao.ranking.enabled` (total passa de 23 → 24 flags).
+- **Migrations (Flyway)**:
+  - `V6__create_mexilhao_entries.sql`: Criação da tabela base.
+  - `V7__realign_messages_sequence.sql`: Correção preventiva da sequence de IDs do banco.
+  - `V8__update_mexilhao_unique_constraint.sql`: Adição da regra de 1 jogada por dia.
+- **`CommandHandler`**: Roteamento dos novos comandos de texto.
+- **`AdminWebController` / `AdminController`**: Novos endpoints de teste e integração com o Scheduler.
+
+### Tests
+
+- **Cobertura de testes 100% verde para o módulo**. Mais de 80 novos testes unitários e de integração cobrindo:
+  - `MexilhaoEntryTest`, `MexilhaoRankingTest`
+  - `MexilhaoParserServiceTest` (Regex tolerante e cálculo de profundidade)
+  - `MexilhaoRankingServiceTest` (soma de períodos, agrupamento e travas)
+  - `MexilhaoEntryRepositoryTest` (Testcontainers validando a constraint)
+  - `MexilhaoHandlerTest`, `MexilhaoRankingFormatterTest`
+  - `MexilhaoRankingSchedulerTest` e ajustes em `CommandHandlerTest` e `AdminWebControllerTest`.
+
 ## [2.12.2] — 2026-11-20
 
 ### Fixed

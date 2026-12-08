@@ -271,6 +271,61 @@
                                     <span class="bi bi-calendar-week" aria-hidden="true"></span> Weekly Digest
                                 </button>
                             </form>
+                            <!-- NOVO BLOCO: SUBSTITUA O ANTIGO POR ESTE -->
+                                                    <!-- Card do Mexilhão -->
+                        <!-- Card do Mexilhão -->
+                        <div class="card mt-3" data-feature="mexilhao.ranking.enabled">
+                            <div class="card-header">
+                                <span class="bi bi-water" aria-hidden="true"></span> Ranking Mexilhão
+                            </div>
+                            <div class="card-body">
+                                <p class="text-muted small mb-3">
+                                    Selecione o <b>Chat Origem</b> (onde as jogadas foram registradas) e o
+                                    <b>Chat Destino</b> (para onde o ranking será enviado).
+                                </p>
+                                <form th:action="@{/admin-web/test-mexilhao-ranking}" method="post"
+                                    class="row g-2 align-items-end">
+
+                                    <div class="col-12 col-md-3">
+                                        <label for="mexilhaoOrigem" class="form-label small mb-0">
+                                            Chat Origem <span class="text-danger">*</span>
+                                        </label>
+                                        <select class="form-select" name="chatIdOrigem" id="mexilhaoOrigem" required>
+                                            <option value="">-- Selecione --</option>
+                                            <option th:each="id : ${availableChatIds}" th:value="${id}" th:text="${id}">
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 col-md-3">
+                                        <label for="mexilhaoDestino" class="form-label small mb-0">
+                                            Chat Destino <span class="text-danger">*</span>
+                                        </label>
+                                        <select class="form-select" name="chatIdDestino" id="mexilhaoDestino" required>
+                                            <option value="">-- Selecione --</option>
+                                            <option th:each="id : ${availableChatIds}" th:value="${id}" th:text="${id}">
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 col-md-2">
+                                        <label for="mexilhaoTipo" class="form-label small mb-0">Tipo</label>
+                                        <select class="form-select" name="tipo" id="mexilhaoTipo">
+                                            <option value="diario">Diário</option>
+                                            <option value="semanal">Semanal</option>
+                                            <option value="mensal">Mensal</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 col-md-4">
+                                        <button type="submit" class="btn btn-primary w-100">
+                                            <span class="bi bi-send" aria-hidden="true"></span> Disparar Ranking
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                            </div>
                         </fieldset>
                         <div class="row mt-2">
                             <div class="col-12 col-md-8">
