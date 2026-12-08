@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Locale;
 
@@ -22,7 +23,12 @@ import net.ddns.adambravo79.tmill.telegram.util.TelegramUtils;
 
 @Slf4j
 @Component
+@SuppressWarnings("java:S3457") // Usamos \n e não %n pois o Telegram exige \n independente do OS
 public class MexilhaoHandler extends AbstractCommandHandler {
+
+    private static final String MENSAL = "Mensal";
+    private static final String SEMANAL = "Semanal";
+    private static final String DIARIO = "Diário";
 
     public static final String PREFIXO_DIARIO = "t1000 ranking diario mexilhao";
     public static final String PREFIXO_SEMANAL = "t1000 ranking semanal mexilhao";
@@ -52,14 +58,14 @@ public class MexilhaoHandler extends AbstractCommandHandler {
         long chatId = chatId(update);
         LocalDate hoje = hoje();
 
-        String tipo = "Diário";
+        String tipo = DIARIO;
         String prefixoUsado = PREFIXO_DIARIO;
 
         if (textoNormalizado.startsWith(PREFIXO_SEMANAL)) {
-            tipo = "Semanal";
+            tipo = SEMANAL;
             prefixoUsado = PREFIXO_SEMANAL;
         } else if (textoNormalizado.startsWith(PREFIXO_MENSAL)) {
-            tipo = "Mensal";
+            tipo = MENSAL;
             prefixoUsado = PREFIXO_MENSAL;
         }
 
@@ -70,11 +76,11 @@ public class MexilhaoHandler extends AbstractCommandHandler {
         String titulo;
 
         switch (tipo) {
-            case "Semanal":
+            case SEMANAL:
                 ranking = rankingService.buildWeeklyRanking(chatId, dataAlvo);
                 titulo = "Ranking Semanal 🏆";
                 break;
-            case "Mensal":
+            case MENSAL:
                 ranking = rankingService.buildMonthlyRanking(chatId, dataAlvo);
                 titulo = "Ranking Mensal 🏆";
                 break;
@@ -86,14 +92,14 @@ public class MexilhaoHandler extends AbstractCommandHandler {
         }
 
         if (ranking.isEmpty()) {
-            sendHtml(
-                    chatId,
+            String msg =
                     "🦪 <b>Nenhuma jogada registrada para o ranking "
                             + tipo
                             + " em %s.</b>\n"
                                     .formatted(
                                             dataAlvo.format(
-                                                    DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
+                                                    DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            sendHtml(chatId, msg);
             return;
         }
 
@@ -118,40 +124,18 @@ public class MexilhaoHandler extends AbstractCommandHandler {
             return hoje.minusDays(1);
         }
 
-        // Semanal: ultimo domingo / proximo domingo
-        if (tipo.equals("Semanal")) {
-            if (a.equals("ultimo domingo") || a.equals("último domingo")) {
-                return hoje.with(TemporalAdjusters.previous(DayOfWeek.SUNDAY));
-            }
-            if (a.equals("proximo domingo") || a.equals("próximo domingo")) {
-                return hoje.with(TemporalAdjusters.next(DayOfWeek.SUNDAY));
-            }
+        if (SEMANAL.equals(tipo)) {
+            LocalDate dataSemanal = parseSemanal(a, hoje);
+            if (dataSemanal != null) return dataSemanal;
         }
 
-        // Mensal: nomes de meses
-        if (tipo.equals("Mensal")) {
-            for (Month mes : Month.values()) {
-                String nomeMes =
-                        mes.getDisplayName(java.time.format.TextStyle.FULL, new Locale("pt", "BR"));
-                if (a.equals(nomeMes) || a.equals(nomeMes.substring(0, 3))) {
-                    // Assume o ano corrente e pega o último dia do mês escolhido
-                    return LocalDate.of(hoje.getYear(), mes, 1)
-                            .with(TemporalAdjusters.lastDayOfMonth());
-                }
-            }
+        if (MENSAL.equals(tipo)) {
+            LocalDate dataMensal = parseMensal(a, hoje);
+            if (dataMensal != null) return dataMensal;
         }
 
-        // Formato 07/12 ou 07-12 (ou 7/12, 7-12)
-        String normalizado = a.replace("-", "/");
-        String[] partes = normalizado.split("/");
-        if (partes.length == 2) {
-            try {
-                int dia = Integer.parseInt(partes[0].trim());
-                int mes = Integer.parseInt(partes[1].trim());
-                return LocalDate.of(hoje.getYear(), mes, dia);
-            } catch (Exception ignored) {
-            }
-        }
+        LocalDate dataExata = parseDataExata(a, hoje);
+        if (dataExata != null) return dataExata;
 
         // Fallback: tenta ler no formato yyyy-MM-dd
         try {
@@ -161,5 +145,45 @@ public class MexilhaoHandler extends AbstractCommandHandler {
         }
 
         return hoje;
+    }
+
+    // --- Métodos extraídos para reduzir Complexidade Cognitiva (Sonar S3776) ---
+
+    private LocalDate parseSemanal(String a, LocalDate hoje) {
+        if (a.equals("ultimo domingo") || a.equals("último domingo")) {
+            return hoje.with(TemporalAdjusters.previous(DayOfWeek.SUNDAY));
+        }
+        if (a.equals("proximo domingo") || a.equals("próximo domingo")) {
+            return hoje.with(TemporalAdjusters.next(DayOfWeek.SUNDAY));
+        }
+        return null;
+    }
+
+    private LocalDate parseMensal(String a, LocalDate hoje) {
+        Locale ptBr = Locale.of("pt", "BR"); // Java 19+: substitui new Locale(...)
+        for (Month mes : Month.values()) {
+            String nomeMes = mes.getDisplayName(TextStyle.FULL, ptBr);
+            if (a.equals(nomeMes) || (nomeMes.length() >= 3 && a.equals(nomeMes.substring(0, 3)))) {
+                // Assume o ano corrente e pega o último dia do mês escolhido
+                return LocalDate.of(hoje.getYear(), mes, 1)
+                        .with(TemporalAdjusters.lastDayOfMonth());
+            }
+        }
+        return null;
+    }
+
+    private LocalDate parseDataExata(String a, LocalDate hoje) {
+        String normalizado = a.replace("-", "/");
+        String[] partes = normalizado.split("/");
+        if (partes.length == 2) {
+            try {
+                int dia = Integer.parseInt(partes[0].trim());
+                int mes = Integer.parseInt(partes[1].trim());
+                return LocalDate.of(hoje.getYear(), mes, dia);
+            } catch (Exception ignored) {
+                /* cai no fallback */
+            }
+        }
+        return null;
     }
 }

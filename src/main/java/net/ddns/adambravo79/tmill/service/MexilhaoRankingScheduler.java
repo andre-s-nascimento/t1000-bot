@@ -46,7 +46,7 @@ public class MexilhaoRankingScheduler {
                     Arrays.stream(publishChatIdsRaw.split(","))
                             .map(String::trim)
                             .filter(s -> !s.isEmpty())
-                            .map(s -> Long.parseLong(s))
+                            .map(Long::parseLong)
                             .toList();
             log.info("🦪 Mexilhão configurado para os chats: {}", publishChatIds);
         }
