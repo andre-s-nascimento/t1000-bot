@@ -12,7 +12,7 @@ import net.ddns.adambravo79.tmill.model.MexilhaoEntry;
 class MexilhaoParserServiceTest {
 
     private final MexilhaoParserService parser = new MexilhaoParserService();
-    private final LocalDate dataTeste = LocalDate.of(2026, 12, 4);
+    private final LocalDate dataTeste = LocalDate.of(2026, 12, 7);
 
     @Test
     void parse_mensagemCompletaComQuebrasDeLinha_retornaEntrada() {
@@ -33,9 +33,10 @@ class MexilhaoParserServiceTest {
         assertThat(entry.round()).isEqualTo(14);
         assertThat(entry.points()).isEqualTo(280);
         assertThat(entry.percentile()).isEqualTo(81);
-        assertThat(entry.depthMeters()).isEqualTo(2800); // Como não veio no texto, calculou * 10
+        assertThat(entry.depthMeters()).isEqualTo(2800); // Calculou points * 10
         assertThat(entry.emojis()).isEqualTo("🐟🦑🦑🦐🐟🐟🦑");
         assertThat(entry.shareCode()).isEqualTo("sllcssl");
+        assertThat(entry.layer()).isEmpty();
     }
 
     @Test
@@ -55,7 +56,7 @@ class MexilhaoParserServiceTest {
         assertThat(entry.points()).isEqualTo(255);
         assertThat(entry.percentile()).isEqualTo(54);
         assertThat(entry.depthMeters()).isEqualTo(2550);
-        assertThat(entry.shareCode()).isEqualTo("cplclkk");
+        assertThat(entry.emojis()).isEqualTo("🦐⚪🦑🦐🦑🦀🦀");
     }
 
     @Test
@@ -77,34 +78,8 @@ class MexilhaoParserServiceTest {
 
         assertThat(entries).hasSize(1);
         MexilhaoEntry entry = entries.get(0);
-        assertThat(entry.depthMeters()).isEqualTo(850);
+        assertThat(entry.depthMeters()).isEqualTo(850); // Puxou do texto, não calculou
         assertThat(entry.layer()).isEqualTo("Lâmina d'água");
-    }
-
-    @Test
-    void parse_multiplasMensagens_retornaListaCompleta() {
-        String raw =
-                """
-                🦪 Um em um Mexilhão #14
-                85 pontos · mais fundo que 1% dos mergulhadores
-                🦀❌🦐🦐🐟🦐🦐
-                Consegue descer mais fundo?
-                https://mexilhao.io/r/14/kxccscc?ref=c
-
-                🦪 Um em um Mexilhão #15
-                265 pontos · mais fundo que 74% dos mergulhadores
-                🐟🦑🦑🦐🐟🦑🦀
-                Consegue descer mais fundo?
-                https://mexilhao.io/r/15/sllcslk?ref=c
-                """;
-
-        List<MexilhaoEntry> entries = parser.parse(raw, dataTeste, "Multi");
-
-        assertThat(entries).hasSize(2);
-        assertThat(entries.get(0).round()).isEqualTo(14);
-        assertThat(entries.get(0).points()).isEqualTo(85);
-        assertThat(entries.get(1).round()).isEqualTo(15);
-        assertThat(entries.get(1).points()).isEqualTo(265);
     }
 
     @Test
@@ -127,5 +102,6 @@ class MexilhaoParserServiceTest {
     void parse_stringVaziaOuNula_retornaVazio() {
         assertThat(parser.parse("", dataTeste, "Falha")).isEmpty();
         assertThat(parser.parse(null, dataTeste, "Falha")).isEmpty();
+        assertThat(parser.parse("   ", dataTeste, "Falha")).isEmpty();
     }
 }

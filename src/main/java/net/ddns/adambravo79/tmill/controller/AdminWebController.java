@@ -169,7 +169,7 @@ public class AdminWebController {
     private final SalaVipConfigService salaVipConfigService;
     private final TorrentLaunchService torrentLaunchService;
     private final ReminderDispatcher reminderDispatcher;
-    private final MexilhaoRankingScheduler mexlhaoRankingScheduler;
+    private final MexilhaoRankingScheduler mexilhaoRankingScheduler;
 
     // =========================================================================
     // @Value
@@ -1138,7 +1138,7 @@ public class AdminWebController {
             RedirectAttributes redirectAttributes) {
         try {
             // O Scheduler busca os dados do Origem, mas envia para o Destino
-            mexlhaoRankingScheduler.publishManual(chatIdOrigem, chatIdDestino, tipo);
+            mexilhaoRankingScheduler.publishManual(chatIdOrigem, chatIdDestino, tipo);
 
             redirectAttributes.addFlashAttribute(
                     SUCCESS,

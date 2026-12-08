@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -101,6 +102,7 @@ class AdminControllerTest {
     @Mock private SalaVipService salaVipService;
     @Mock private SalaVipConfigService salaVipConfigService;
     @Mock private TorrentLaunchService torrentLaunchService;
+    @Mock private MexilhaoRankingScheduler mexilhaoRankingScheduler;
 
     @BeforeEach
     @SneakyThrows
@@ -140,7 +142,8 @@ class AdminControllerTest {
                         telegramModerationService,
                         salaVipService,
                         salaVipConfigService,
-                        torrentLaunchService);
+                        torrentLaunchService,
+                        mexilhaoRankingScheduler);
 
         ReflectionTestUtils.setField(adminController, "worldcupEnabled", true);
         ReflectionTestUtils.setField(adminController, "migrationSqlitePath", "./data/t1000.db");
@@ -2477,5 +2480,95 @@ class AdminControllerTest {
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
         verify(worldCupSchedulerService).sendManualTestToChat(-1003703557250L);
+    }
+
+    @Test
+    void testMexilhaoRanking_quandoSemIds_disparaParaListaPadrao() throws Exception {
+        mockMvc.perform(
+                        post("/admin/mexilhao/ranking/test")
+                                .param("tipo", "diario")
+                                .characterEncoding(StandardCharsets.UTF_8.name()))
+                .andExpect(status().isOk())
+                // Usando containsString para ignorar o problema do emoji ✅
+                .andExpect(
+                        content()
+                                .string(
+                                        containsString(
+                                                "Ranking diario disparado para os chats padrão.")));
+
+        verify(mexilhaoRankingScheduler).publishDailyEvening();
+    }
+
+    @Test
+    void testMexilhaoRanking_quandoSemanalSemIds_disparaSemanal() throws Exception {
+        mockMvc.perform(
+                        post("/admin/mexilhao/ranking/test")
+                                .param("tipo", "semanal")
+                                .characterEncoding(StandardCharsets.UTF_8.name()))
+                .andExpect(status().isOk())
+                .andExpect(
+                        content()
+                                .string(
+                                        containsString(
+                                                "Ranking semanal disparado para os chats"
+                                                        + " padrão.")));
+
+        verify(mexilhaoRankingScheduler).publishWeekly();
+    }
+
+    @Test
+    void testMexilhaoRanking_quandoMensalSemIds_disparaMensal() throws Exception {
+        mockMvc.perform(
+                        post("/admin/mexilhao/ranking/test")
+                                .param("tipo", "mensal")
+                                .characterEncoding(StandardCharsets.UTF_8.name()))
+                .andExpect(status().isOk())
+                .andExpect(
+                        content()
+                                .string(
+                                        containsString(
+                                                "Ranking mensal disparado para os chats padrão.")));
+
+        verify(mexilhaoRankingScheduler).publishMonthly();
+    }
+
+    @Test
+    void testMexilhaoRanking_quandoComIds_disparaManual() throws Exception {
+        long origem = -100111L;
+        long destino = -100222L;
+
+        mockMvc.perform(
+                        post("/admin/mexilhao/ranking/test")
+                                .param("tipo", "diario")
+                                .param("chatIdOrigem", String.valueOf(origem))
+                                .param("chatIdDestino", String.valueOf(destino))
+                                .characterEncoding(StandardCharsets.UTF_8.name()))
+                .andExpect(status().isOk())
+                .andExpect(
+                        content()
+                                .string(
+                                        containsString(
+                                                "Ranking diario lido de -100111 e enviado para"
+                                                        + " -100222")));
+
+        verify(mexilhaoRankingScheduler).publishManual(origem, destino, "diario");
+    }
+
+    @Test
+    void testMexilhaoRanking_quandoSchedulerLancaExcecao_retornaErro500() throws Exception {
+        doThrow(new RuntimeException("Erro no Telegram"))
+                .when(mexilhaoRankingScheduler)
+                .publishDailyEvening();
+
+        mockMvc.perform(
+                        post("/admin/mexilhao/ranking/test")
+                                .param("tipo", "diario")
+                                .characterEncoding(StandardCharsets.UTF_8.name()))
+                .andExpect(status().isInternalServerError())
+                .andExpect(
+                        content()
+                                .string(
+                                        containsString(
+                                                "Erro ao disparar ranking: Erro no Telegram")));
     }
 }
