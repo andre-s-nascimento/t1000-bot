@@ -127,7 +127,7 @@ public class AdminController {
     private final SalaVipService salaVipService;
     private final SalaVipConfigService salaVipConfigService;
     private final TorrentLaunchService torrentLaunchService;
-    private final MexilhaoRankingScheduler mexlhaoRankingScheduler;
+    private final MexilhaoRankingScheduler mexilhaoRankingScheduler;
 
     @Value("${worldcup.enabled:false}")
     private boolean worldcupEnabled;
@@ -1416,7 +1416,7 @@ public class AdminController {
         try {
             if (chatIdOrigem != null && chatIdDestino != null) {
                 // Disparo cruzado (Lê de um, envia para outro)
-                mexlhaoRankingScheduler.publishManual(chatIdOrigem, chatIdDestino, tipo);
+                mexilhaoRankingScheduler.publishManual(chatIdOrigem, chatIdDestino, tipo);
                 return ResponseEntity.ok(
                         "✅ Ranking "
                                 + tipo
@@ -1428,9 +1428,9 @@ public class AdminController {
                 // Disparo normal (para a lista do application.properties)
                 // No AdminController.java
                 switch (tipo.toLowerCase()) {
-                    case "semanal" -> mexlhaoRankingScheduler.publishWeekly();
-                    case "mensal" -> mexlhaoRankingScheduler.publishMonthly();
-                    default -> mexlhaoRankingScheduler.publishDailyEvening(); // <-- Alterado aqui
+                    case "semanal" -> mexilhaoRankingScheduler.publishWeekly();
+                    case "mensal" -> mexilhaoRankingScheduler.publishMonthly();
+                    default -> mexilhaoRankingScheduler.publishDailyEvening(); // <-- Alterado aqui
                 }
                 return ResponseEntity.ok("✅ Ranking " + tipo + " disparado para os chats padrão.");
             }

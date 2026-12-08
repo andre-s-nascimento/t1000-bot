@@ -70,7 +70,7 @@ public class CommandHandler {
     private final SalaVipHandler salaVipHandler;
     private final WorldCupHandler worldCupHandler;
     private final TorrentHandler torrentHandler;
-    private final MexilhaoHandler mexlhaoHandler;
+    private final MexilhaoHandler mexilhaoHandler;
 
     // =========================================================================
     // PONTO DE ENTRADA
@@ -198,7 +198,7 @@ public class CommandHandler {
         if (normalized.startsWith(MexilhaoHandler.PREFIXO_DIARIO)
                 || normalized.startsWith(MexilhaoHandler.PREFIXO_SEMANAL)
                 || normalized.startsWith(MexilhaoHandler.PREFIXO_MENSAL)) {
-            mexlhaoHandler.processarComando(update);
+            mexilhaoHandler.processarComando(update);
             return true;
         }
 

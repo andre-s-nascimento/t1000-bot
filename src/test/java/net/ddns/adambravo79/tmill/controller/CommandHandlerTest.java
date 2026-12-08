@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -56,13 +58,13 @@ class CommandHandlerTest {
     @Mock private SalaVipHandler salaVipHandler;
     @Mock private WorldCupHandler worldCupHandler;
     @Mock private TorrentHandler torrentHandler;
-    @Mock private MexilhaoHandler mexlhaoHandler;
+    @Mock private MexilhaoHandler mexilhaoHandler;
 
     @InjectMocks private CommandHandler commandHandler;
 
     private Update mockUpdate;
     private Message mockMessage;
-    private final long CHAT_ID = -100123L;
+    private final long longChatId = -100123L;
 
     @BeforeEach
     void setUp() {
@@ -73,7 +75,7 @@ class CommandHandlerTest {
 
         when(mockUpdate.message()).thenReturn(mockMessage);
         when(mockMessage.chat()).thenReturn(chat);
-        when(chat.id()).thenReturn(CHAT_ID);
+        when(chat.id()).thenReturn(longChatId);
         when(mockMessage.from()).thenReturn(user);
         when(user.id()).thenReturn(1L);
 
@@ -86,33 +88,20 @@ class CommandHandlerTest {
         commandHandler.handleTextUpdate(mockUpdate);
     }
 
-    @Test
-    void deveRotearParaMexilhao_QuandoComandoDiario() {
-        executeText("t1000 ranking diario mexilhao");
+    @ParameterizedTest(name = "Deve rotear comando: {0}")
+    @ValueSource(
+            strings = {
+                "t1000 ranking diario mexilhao",
+                "t1000 ranking semanal mexilhao",
+                "t1000 ranking mensal mexilhao",
+                "t1000 ranking semanal mexilhao ultimo domingo"
+            })
+    void deveRotearParaMexilhao_ComVariacoesDeComando(String comando) {
+        executeText(comando);
 
-        verify(mexlhaoHandler).processarComando(mockUpdate);
+        verify(mexilhaoHandler).processarComando(mockUpdate);
+        // Garante que outros handlers não foram chamados
         verify(movieHandler, never()).processarComando(any());
-    }
-
-    @Test
-    void deveRotearParaMexilhao_QuandoComandoSemanal() {
-        executeText("t1000 ranking semanal mexilhao");
-
-        verify(mexlhaoHandler).processarComando(mockUpdate);
-    }
-
-    @Test
-    void deveRotearParaMexilhao_QuandoComandoMensal() {
-        executeText("t1000 ranking mensal mexilhao");
-
-        verify(mexlhaoHandler).processarComando(mockUpdate);
-    }
-
-    @Test
-    void deveRotearParaMexilhao_ComParametrosDeData() {
-        executeText("t1000 ranking semanal mexilhao ultimo domingo");
-
-        verify(mexlhaoHandler).processarComando(mockUpdate);
     }
 
     @Test
@@ -120,14 +109,14 @@ class CommandHandlerTest {
         // O usuário pode digitar t-1000 em vez de t1000
         executeText("t-1000 ranking diario mexilhao");
 
-        verify(mexlhaoHandler).processarComando(mockUpdate);
+        verify(mexilhaoHandler).processarComando(mockUpdate);
     }
 
     @Test
     void naoDeveRotearParaMexilhao_QuandoTextoNormal() {
         executeText("Olá, tudo bem?");
 
-        verify(mexlhaoHandler, never()).processarComando(any());
+        verify(mexilhaoHandler, never()).processarComando(any());
         // Deve salvar a mensagem no banco para o digest
         verify(messageStoreService)
                 .saveMessage(anyLong(), anyLong(), anyString(), anyString(), eq(false));
@@ -138,14 +127,14 @@ class CommandHandlerTest {
         // Links não passam pelo CommandHandler, passam pelo MessageUpdateRuleHandler
         executeText("https://mexilhao.io/r/14/sllcssl?ref=c");
 
-        verify(mexlhaoHandler, never()).processarComando(any());
+        verify(mexilhaoHandler, never()).processarComando(any());
     }
 
     @Test
     void deveEnviarComandoNaoReconhecido_QuandoComecaComT1000MasNaoExiste() {
         executeText("t1000 comando inventado");
 
-        verify(telegramFacade).enviarMensagem(eq(CHAT_ID), anyString());
-        verify(mexlhaoHandler, never()).processarComando(any());
+        verify(telegramFacade).enviarMensagem(eq(longChatId), anyString());
+        verify(mexilhaoHandler, never()).processarComando(any());
     }
 }
