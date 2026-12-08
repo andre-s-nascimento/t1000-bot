@@ -21,6 +21,7 @@ import net.ddns.adambravo79.tmill.telegram.core.TelegramFacade;
 import net.ddns.adambravo79.tmill.telegram.handler.BirthdayHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.HelpCommandHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.IdeaHandler;
+import net.ddns.adambravo79.tmill.telegram.handler.MexilhaoHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.MovieHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.SalaVipHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.TorrentHandler;
@@ -32,18 +33,19 @@ import net.ddns.adambravo79.tmill.util.LogSanitizer;
 /**
  * Roteador de mensagens de texto do bot.
  *
- * <p>Responsabilidades:
+ * <p>
+ * Responsabilidades:
  *
  * <ol>
- *   <li>Pré-processamento comum a toda mensagem:
- *       <ul>
- *         <li>Registro no analytics
- *         <li>Salvamento no DB (apenas para não-comandos)
- *         <li>Detecção de spoiler
- *         <li>Auto-resposta (apenas para não-comandos)
- *       </ul>
- *   <li>Roteamento para o handler especializado
- *   <li>Fallback: comando não reconhecido
+ * <li>Pré-processamento comum a toda mensagem:
+ * <ul>
+ * <li>Registro no analytics
+ * <li>Salvamento no DB (apenas para não-comandos)
+ * <li>Detecção de spoiler
+ * <li>Auto-resposta (apenas para não-comandos)
+ * </ul>
+ * <li>Roteamento para o handler especializado
+ * <li>Fallback: comando não reconhecido
  * </ol>
  */
 @Slf4j
@@ -68,6 +70,7 @@ public class CommandHandler {
     private final SalaVipHandler salaVipHandler;
     private final WorldCupHandler worldCupHandler;
     private final TorrentHandler torrentHandler;
+    private final MexilhaoHandler mexilhaoHandler;
 
     // =========================================================================
     // PONTO DE ENTRADA
@@ -126,12 +129,16 @@ public class CommandHandler {
     /**
      * Roteia o texto normalizado para o handler especializado.
      *
-     * <p>Usa **constantes estáticas** dos prefixos (não métodos de instância dos handlers), para
-     * garantir determinismo — mesmo que um handler mockado retorne `null` ou `""` em algum
+     * <p>
+     * Usa **constantes estáticas** dos prefixos (não métodos de instância dos
+     * handlers), para
+     * garantir determinismo — mesmo que um handler mockado retorne `null` ou `""`
+     * em algum
      * getter, o roteamento continua funcionando.
      *
-     * @param update update do Telegram
-     * @param normalized texto normalizado (lowercase, sem barra, espaços colapsados)
+     * @param update     update do Telegram
+     * @param normalized texto normalizado (lowercase, sem barra, espaços
+     *                   colapsados)
      * @return {@code true} se algum handler foi acionado
      */
     private boolean rotear(Update update, String normalized) {
@@ -180,9 +187,18 @@ public class CommandHandler {
             return true;
         }
 
-        // 🆕 Torrent
+        // Torrent
         if (normalized.startsWith(TorrentHandler.PREFIXO)) {
             torrentHandler.processarComando(update);
+            return true;
+        }
+
+        // Mexilhão
+
+        if (normalized.startsWith(MexilhaoHandler.PREFIXO_DIARIO)
+                || normalized.startsWith(MexilhaoHandler.PREFIXO_SEMANAL)
+                || normalized.startsWith(MexilhaoHandler.PREFIXO_MENSAL)) {
+            mexilhaoHandler.processarComando(update);
             return true;
         }
 
@@ -229,9 +245,9 @@ public class CommandHandler {
      * Normaliza o texto:
      *
      * <ol>
-     *   <li>remove barra inicial
-     *   <li>normaliza {@code t-1000} → {@code t1000}
-     *   <li>colapsa espaços múltiplos em um só
+     * <li>remove barra inicial
+     * <li>normaliza {@code t-1000} → {@code t1000}
+     * <li>colapsa espaços múltiplos em um só
      * </ol>
      */
     private String normalizarTexto(String text) {

@@ -22,12 +22,19 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>Expor operações de leitura e toggle para os controllers (REST e Web).
  * </ul>
  *
- * <p><b>Flags registradas</b> (23 no total):
+ * <p><b>Flags registradas</b> (24 no total):
+ *
+ * <h3>Novas funcionalidades</h3>
+ *
+ * <ul>
+ *   <li>{@code mexlhao.ranking.enabled}
+ * </ul>
  *
  * <h3>Alta prioridade — Onda 3.5.1</h3>
  *
  * <ul>
  *   <li>{@code podcast.enabled}
+ *   <li>{@code reminders.enabled}
  *   <li>{@code daily.releases.enabled}
  *   <li>{@code worldcup.reminders30min.enabled}
  *   <li>{@code easter.eggs.enabled}
@@ -76,6 +83,11 @@ public class FeatureFlagAdminService {
 
     @PostConstruct
     public void registerKnownFlags() {
+        // =====================================================================
+        // Novas funcionalidades
+        // =====================================================================
+        registerBool("mexilhao.ranking.enabled", true, "Habilita o ranking diário do Mexilhão");
+
         // =====================================================================
         // Alta prioridade — Onda 3.5.1
         // =====================================================================

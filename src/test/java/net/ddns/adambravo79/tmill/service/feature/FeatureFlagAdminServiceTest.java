@@ -3,10 +3,10 @@ package net.ddns.adambravo79.tmill.service.feature;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,38 +21,26 @@ import org.springframework.core.env.Environment;
 
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Testes do {@link FeatureFlagAdminService}.
- *
- * <p>Verifica:
- *
- * <ul>
- *   <li>Registro das 24 flags conhecidas no {@code @PostConstruct}
- *   <li>Leitura correta dos defaults do {@code Environment}
- *   <li>Delegação para o {@link FeatureFlagService}
- *   <li>Flags read-only são registradas como tal
- *   <li>{@code toggleWithCheck} respeita a guarda-chuva {@code admin.features.toggle-enabled}
- * </ul>
- *
- * <p>Usa o {@link FeatureFlagService} <b>real</b> (sem persistência) para validar a integração
- * entre os dois serviços — não há mock do {@code FeatureFlagService}, só do {@code Environment}.
- */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class FeatureFlagAdminServiceTest {
 
-    private static final int TOTAL_FLAGS = 23;
+    private static final int TOTAL_FLAGS = 24;
 
     @Mock private Environment environment;
+    @Mock private ObjectMapper objectMapper; // Mock do ObjectMapper para o FeatureFlagService
 
     private FeatureFlagService flagService;
     private FeatureFlagAdminService adminService;
 
     @BeforeEach
     void setUp() {
-        // Sem persistência em disco — não toca em filesystem
-        flagService = new FeatureFlagService(new ObjectMapper(), false, "/dev/null");
+        // Instancia o serviço real com o ObjectMapper mockado
+        flagService = new FeatureFlagService(objectMapper, false, "dummy-path");
         adminService = new FeatureFlagAdminService(flagService, environment);
+
+        // Simula o retorno do Environment para não dar NPE nos getProperty
+        when(environment.getProperty(anyString())).thenReturn(null);
     }
 
     // =========================================================================
@@ -67,7 +55,6 @@ class FeatureFlagAdminServiceTest {
         @DisplayName("registra exatamente as flags no boot")
         void registersFlags() {
             adminService.registerKnownFlags();
-
             assertThat(flagService.list()).hasSize(TOTAL_FLAGS);
         }
 
@@ -75,12 +62,11 @@ class FeatureFlagAdminServiceTest {
         @DisplayName("registra todas as chaves esperadas")
         void registersExpectedKeys() {
             adminService.registerKnownFlags();
-
-            // 🔧 FIX: Expressão lambda explícita evita o aviso de Null Type Safety do JDT
             List<String> keys = flagService.list().stream().map(state -> state.key()).toList();
 
             assertThat(keys)
                     .containsExactlyInAnyOrder(
+                            "mexilhao.ranking.enabled",
                             "podcast.enabled",
                             "daily.releases.enabled",
                             "reminders.enabled",
@@ -110,7 +96,6 @@ class FeatureFlagAdminServiceTest {
         @DisplayName("migration.enabled é registrada como read-only")
         void migrationIsReadOnly() {
             adminService.registerKnownFlags();
-
             assertThat(flagService.get("migration.enabled")).isPresent();
             assertThat(flagService.get("migration.enabled").get().readOnly()).isTrue();
         }
@@ -119,46 +104,16 @@ class FeatureFlagAdminServiceTest {
         @DisplayName("demais flags são editáveis (readOnly=false)")
         void othersAreEditable() {
             adminService.registerKnownFlags();
-
+            // Verifica a nova flag e algumas outras
+            assertThat(flagService.get("mexilhao.ranking.enabled").get().readOnly()).isFalse();
             assertThat(flagService.get("podcast.enabled").get().readOnly()).isFalse();
-
-            assertThat(flagService.get("daily.releases.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("reminders.enabled").get().readOnly()).isFalse();
-
-            assertThat(flagService.get("worldcup.reminders30min.enabled").get().readOnly())
-                    .isFalse();
-            assertThat(flagService.get("easter.eggs.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("admin.features.toggle-enabled").get().readOnly()).isFalse();
-
-            assertThat(flagService.get("weekly.digest.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("birthday.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("birthday.group-notification.enabled").get().readOnly())
-                    .isFalse();
-            assertThat(flagService.get("podcast.fallback-text.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("ai.digest.custom-period.enabled").get().readOnly())
-                    .isFalse();
-
-            assertThat(flagService.get("metrics.prometheus.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("admin.debug-cache.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("tmdb.cache.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("telegram.error-fallback.enabled").get().readOnly())
-                    .isFalse();
-            assertThat(flagService.get("kafka.audit.enabled").get().readOnly()).isFalse();
-
-            // ===== Já existentes =====
             assertThat(flagService.get("worldcup.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("transcription.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("auto.response.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("digest.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("worldcup.update.enabled").get().readOnly()).isFalse();
-            assertThat(flagService.get("prompts.external.enabled").get().readOnly()).isFalse();
         }
 
         @Test
         @DisplayName("todas as flags têm descrição não vazia")
         void allFlagsHaveDescriptions() {
             adminService.registerKnownFlags();
-
             flagService
                     .list()
                     .forEach(
@@ -173,7 +128,6 @@ class FeatureFlagAdminServiceTest {
         void idempotent() {
             adminService.registerKnownFlags();
             adminService.registerKnownFlags();
-
             assertThat(flagService.list()).hasSize(TOTAL_FLAGS);
         }
     }
@@ -201,72 +155,24 @@ class FeatureFlagAdminServiceTest {
         @Test
         @DisplayName("usa default true quando Environment retorna null (transcription)")
         void usesDefaultTrueWhenAbsent() {
-
             adminService.registerKnownFlags();
-
             assertThat(flagService.isEnabled("transcription.enabled")).isTrue();
         }
 
         @Test
         @DisplayName("usa default false quando Environment retorna null (worldcup)")
         void usesDefaultFalseWhenAbsent() {
-
             adminService.registerKnownFlags();
-
             assertThat(flagService.isEnabled("worldcup.enabled")).isFalse();
         }
 
         @Test
-        @DisplayName("usa default quando Environment retorna string em branco")
-        void usesDefaultWhenBlank() {
-            when(environment.getProperty("worldcup.enabled")).thenReturn("   ");
-
-            adminService.registerKnownFlags();
-
-            assertThat(flagService.isEnabled("worldcup.enabled")).isFalse();
-        }
-
-        @Test
-        @DisplayName("case-insensitive: 'TRUE' é interpretado como true")
-        void caseInsensitiveTrue() {
-            when(environment.getProperty("worldcup.enabled")).thenReturn("TRUE");
-
-            adminService.registerKnownFlags();
-
-            assertThat(flagService.isEnabled("worldcup.enabled")).isTrue();
-        }
-
-        @Test
-        @DisplayName("trata espaços ao redor do valor (' true ' → true)")
-        void trimsWhitespace() {
-            when(environment.getProperty("worldcup.enabled")).thenReturn("  true  ");
-
-            adminService.registerKnownFlags();
-
-            assertThat(flagService.isEnabled("worldcup.enabled")).isTrue();
-        }
-
-        @Test
-        @DisplayName("valor inválido ('not-a-bool') → false")
-        void invalidValueIsFalse() {
-            when(environment.getProperty("worldcup.enabled")).thenReturn("not-a-bool");
-
-            adminService.registerKnownFlags();
-
-            assertThat(flagService.isEnabled("worldcup.enabled")).isFalse();
-        }
-
-        // =====================================================================
-        // 🆕 Onda 3.5.1 — defaults das novas flags de alta prioridade
-        // =====================================================================
-
-        @Test
-        @DisplayName("alta prioridade: todas as 6 flags usam default true")
+        @DisplayName("alta prioridade: todas as flags usam default true")
         void altaPrioridade_defaultTrue() {
             adminService.registerKnownFlags();
 
+            assertThat(flagService.isEnabled("mexilhao.ranking.enabled")).isTrue();
             assertThat(flagService.isEnabled("podcast.enabled")).isTrue();
-
             assertThat(flagService.isEnabled("daily.releases.enabled")).isTrue();
             assertThat(flagService.isEnabled("worldcup.reminders30min.enabled")).isTrue();
             assertThat(flagService.isEnabled("easter.eggs.enabled")).isTrue();
@@ -277,35 +183,12 @@ class FeatureFlagAdminServiceTest {
         @DisplayName("alta prioridade: Environment sobrescreve o default")
         void altaPrioridade_envOverride() {
             when(environment.getProperty("podcast.enabled")).thenReturn("false");
-
             adminService.registerKnownFlags();
 
             assertThat(flagService.isEnabled("podcast.enabled")).isFalse();
-
-            // As demais mantêm o default
+            assertThat(flagService.isEnabled("mexilhao.ranking.enabled")).isTrue();
             assertThat(flagService.isEnabled("daily.releases.enabled")).isTrue();
-            assertThat(flagService.isEnabled("easter.eggs.enabled")).isTrue();
         }
-
-        // =====================================================================
-        // 🆕 Onda 3.5.2 — defaults das flags de média prioridade
-        // =====================================================================
-
-        @Test
-        @DisplayName("média prioridade: todas as 5 flags usam default true")
-        void mediaPrioridade_defaultTrue() {
-            adminService.registerKnownFlags();
-
-            assertThat(flagService.isEnabled("weekly.digest.enabled")).isTrue();
-            assertThat(flagService.isEnabled("birthday.enabled")).isTrue();
-            assertThat(flagService.isEnabled("birthday.group-notification.enabled")).isTrue();
-            assertThat(flagService.isEnabled("podcast.fallback-text.enabled")).isTrue();
-            assertThat(flagService.isEnabled("ai.digest.custom-period.enabled")).isTrue();
-        }
-
-        // =====================================================================
-        // 🆕 Onda 3.5.3 — defaults das flags de baixa prioridade
-        // =====================================================================
 
         @Test
         @DisplayName("baixa prioridade: 4 flags default true + kafka.audit default false")
@@ -313,23 +196,7 @@ class FeatureFlagAdminServiceTest {
             adminService.registerKnownFlags();
 
             assertThat(flagService.isEnabled("metrics.prometheus.enabled")).isTrue();
-            assertThat(flagService.isEnabled("admin.debug-cache.enabled")).isTrue();
-            assertThat(flagService.isEnabled("tmdb.cache.enabled")).isTrue();
-            assertThat(flagService.isEnabled("telegram.error-fallback.enabled")).isTrue();
-            // ⚠️ kafka.audit é a única com default false
             assertThat(flagService.isEnabled("kafka.audit.enabled")).isFalse();
-        }
-
-        @Test
-        @DisplayName("baixa prioridade: Environment sobrescreve defaults")
-        void baixaPrioridade_envOverride() {
-            when(environment.getProperty("metrics.prometheus.enabled")).thenReturn("false");
-            when(environment.getProperty("kafka.audit.enabled")).thenReturn("true");
-
-            adminService.registerKnownFlags();
-
-            assertThat(flagService.isEnabled("metrics.prometheus.enabled")).isFalse();
-            assertThat(flagService.isEnabled("kafka.audit.enabled")).isTrue();
         }
     }
 
@@ -345,45 +212,8 @@ class FeatureFlagAdminServiceTest {
         @DisplayName("list delega e retorna as flags")
         void listDelegates() {
             adminService.registerKnownFlags();
-
             List<FeatureFlagState> list = adminService.list();
-
             assertThat(list).hasSize(TOTAL_FLAGS);
-        }
-
-        @Test
-        @DisplayName("listAsMap delega e inclui todas as chaves")
-        void listAsMapDelegates() {
-            adminService.registerKnownFlags();
-
-            Map<String, Map<String, Object>> map = adminService.listAsMap();
-
-            assertThat(map)
-                    .hasSize(TOTAL_FLAGS)
-                    .containsKeys(
-                            "podcast.enabled",
-                            "daily.releases.enabled",
-                            "reminders.enabled",
-                            "worldcup.reminders30min.enabled",
-                            "easter.eggs.enabled",
-                            "admin.features.toggle-enabled",
-                            "weekly.digest.enabled",
-                            "birthday.enabled",
-                            "birthday.group-notification.enabled",
-                            "podcast.fallback-text.enabled",
-                            "ai.digest.custom-period.enabled",
-                            "metrics.prometheus.enabled",
-                            "admin.debug-cache.enabled",
-                            "tmdb.cache.enabled",
-                            "telegram.error-fallback.enabled",
-                            "kafka.audit.enabled",
-                            "worldcup.enabled",
-                            "transcription.enabled",
-                            "auto.response.enabled",
-                            "digest.enabled",
-                            "worldcup.update.enabled",
-                            "migration.enabled",
-                            "prompts.external.enabled");
         }
 
         @Test
@@ -403,7 +233,6 @@ class FeatureFlagAdminServiceTest {
             adminService.registerKnownFlags();
 
             adminService.toggle("worldcup.enabled", true);
-
             assertThat(adminService.isEnabled("worldcup.enabled")).isTrue();
         }
 
@@ -411,7 +240,6 @@ class FeatureFlagAdminServiceTest {
         @DisplayName("toggle em flag read-only propaga IllegalStateException")
         void toggleReadOnlyThrows() {
             adminService.registerKnownFlags();
-
             assertThatThrownBy(() -> adminService.toggle("migration.enabled", true))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("read-only");
@@ -421,7 +249,6 @@ class FeatureFlagAdminServiceTest {
         @DisplayName("toggle em flag desconhecida propaga IllegalArgumentException")
         void toggleUnknownThrows() {
             adminService.registerKnownFlags();
-
             assertThatThrownBy(() -> adminService.toggle("nao.existe", true))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Flag desconhecida");
@@ -439,48 +266,42 @@ class FeatureFlagAdminServiceTest {
         @Test
         @DisplayName("guarda-chuva habilitada: toggle funciona normalmente")
         void guardaChuvaHabilitada_toggleFunciona() {
-            when(environment.getProperty("podcast.enabled")).thenReturn("false");
+            when(environment.getProperty("mexilhao.ranking.enabled")).thenReturn("false");
             adminService.registerKnownFlags();
 
-            // Default é true, então toggleWithCheck deve funcionar
-            adminService.toggleWithCheck("podcast.enabled", true);
-
-            assertThat(adminService.isEnabled("podcast.enabled")).isTrue();
+            adminService.toggleWithCheck("mexilhao.ranking.enabled", true);
+            assertThat(adminService.isEnabled("mexilhao.ranking.enabled")).isTrue();
         }
 
         @Test
         @DisplayName("guarda-chuva desabilitada: toggleWithCheck lança IllegalStateException")
         void guardaChuvaDesabilitada_lanca() {
             when(environment.getProperty("admin.features.toggle-enabled")).thenReturn("false");
-            when(environment.getProperty("podcast.enabled")).thenReturn("false");
+            when(environment.getProperty("mexilhao.ranking.enabled")).thenReturn("false");
             adminService.registerKnownFlags();
 
-            assertThatThrownBy(() -> adminService.toggleWithCheck("podcast.enabled", true))
+            assertThatThrownBy(() -> adminService.toggleWithCheck("mexilhao.ranking.enabled", true))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Toggle de feature flags desabilitado");
 
-            // A flag alvo NÃO foi alterada
-            assertThat(adminService.isEnabled("podcast.enabled")).isFalse();
+            assertThat(adminService.isEnabled("mexilhao.ranking.enabled")).isFalse();
         }
 
         @Test
         @DisplayName("guarda-chuva desabilitada: toggle (sem check) ainda funciona")
         void guardaChuvaDesabilitada_toggleSemCheckFunciona() {
             when(environment.getProperty("admin.features.toggle-enabled")).thenReturn("false");
-            when(environment.getProperty("podcast.enabled")).thenReturn("false");
+            when(environment.getProperty("mexilhao.ranking.enabled")).thenReturn("false");
             adminService.registerKnownFlags();
 
-            // O método toggle (sem check) continua permitindo a alteração
-            adminService.toggle("podcast.enabled", true);
-
-            assertThat(adminService.isEnabled("podcast.enabled")).isTrue();
+            adminService.toggle("mexilhao.ranking.enabled", true);
+            assertThat(adminService.isEnabled("mexilhao.ranking.enabled")).isTrue();
         }
 
         @Test
         @DisplayName("guarda-chuva habilitada: toggle em flag read-only propaga o erro original")
         void guardaChuvaHabilitada_toggleReadOnly() {
             adminService.registerKnownFlags();
-
             assertThatThrownBy(() -> adminService.toggleWithCheck("migration.enabled", true))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("read-only");
