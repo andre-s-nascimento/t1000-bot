@@ -1,5 +1,6 @@
 package net.ddns.adambravo79.tmill.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -50,12 +51,13 @@ class MexilhaoRankingSchedulerTest {
     @Test
     void init_deveParsearChatIdsCorretamente() {
         // Verifica se a string "-100123,-100456" virou uma lista de Longs
+        @SuppressWarnings("unchecked")
         List<Long> ids = (List<Long>) ReflectionTestUtils.getField(scheduler, "publishChatIds");
 
-        assert (ids != null);
-        assert (ids.size() == 2);
-        assert (ids.get(0).equals(-100123L));
-        assert (ids.get(1).equals(-100456L));
+        // 🔧 FIX: Substituído o 'assert' nativo pelo AssertJ
+        assertThat(ids).isNotNull().hasSize(2);
+        assertThat(ids.get(0)).isEqualTo(-100123L);
+        assertThat(ids.get(1)).isEqualTo(-100456L);
     }
 
     @Test
@@ -135,8 +137,8 @@ class MexilhaoRankingSchedulerTest {
         // Garante que buscou na origem correta
         verify(rankingService).buildDailyRanking(origem, hoje);
 
-        // Garante que enviou para o destino correto
-        verify(telegramFacade).enviarMensagemHtml(eq(destino), eq("Texto Formatado"));
+        // 🔧 FIX: Removido o eq() desnecessário do destino
+        verify(telegramFacade).enviarMensagemHtml(destino, "Texto Formatado");
 
         // Garante que não mandou pros chats do publishChatIds
         verify(telegramFacade, never()).enviarMensagemHtml(eq(-100123L), anyString());

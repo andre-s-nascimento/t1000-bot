@@ -79,8 +79,10 @@ public class MexilhaoRankingService {
     /**
      * 🆕 Para o ranking SEMANAL e MENSAL, vamos SOMAR os pontos.
      */
+    @SuppressWarnings("null")
     private List<MexilhaoEntry> getSummedPlayerEntries(List<MexilhaoEntry> entries) {
         // Agrupa por jogador
+        @SuppressWarnings("null")
         Map<String, List<MexilhaoEntry>> byPlayer =
                 entries.stream().collect(Collectors.groupingBy(MexilhaoEntry::playerName));
 
@@ -91,10 +93,11 @@ public class MexilhaoRankingService {
             List<MexilhaoEntry> playerPlays = group.getValue();
 
             // Soma os pontos e as profundidades
+            @SuppressWarnings("null")
             int totalPoints = playerPlays.stream().mapToInt(MexilhaoEntry::points).sum();
-            int totalDepth = playerPlays.stream().mapToInt(MexilhaoEntry::depthMeters).sum();
 
             // Pega a maior pontuação (percentil) que ele atingiu no período
+            @SuppressWarnings("null")
             int bestPercentile =
                     playerPlays.stream().mapToInt(MexilhaoEntry::percentile).max().orElse(0);
 

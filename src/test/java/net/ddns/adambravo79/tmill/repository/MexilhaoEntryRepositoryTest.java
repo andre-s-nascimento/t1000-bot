@@ -117,6 +117,7 @@ class MexilhaoEntryRepositoryTest {
         assertThat(ranking.get(2).playerName()).isEqualTo("A"); // 100 pts
     }
 
+    @SuppressWarnings("null")
     @Test
     void findRankingByPeriod_retornaApenasDentroDoIntervalo() {
         LocalDate ontem = hoje.minusDays(1);
@@ -130,7 +131,7 @@ class MexilhaoEntryRepositoryTest {
 
         assertThat(periodo).hasSize(2);
         assertThat(periodo)
-                .extracting((MexilhaoEntry e) -> e.playerName())
+                .extracting(MexilhaoEntry::playerName)
                 .containsExactlyInAnyOrder("Ontem", "Hoje");
     }
 

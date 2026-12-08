@@ -39,6 +39,7 @@ public class MexilhaoRankingScheduler {
 
     private List<Long> publishChatIds = Collections.emptyList();
 
+    @SuppressWarnings("null")
     @PostConstruct
     public void init() {
         if (publishChatIdsRaw != null && !publishChatIdsRaw.isBlank()) {
