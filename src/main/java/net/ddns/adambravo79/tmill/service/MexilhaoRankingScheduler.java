@@ -1,9 +1,7 @@
-/* (c) 2026 | 04/11/2026 */
 package net.ddns.adambravo79.tmill.service;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -26,6 +24,8 @@ import net.ddns.adambravo79.tmill.telegram.handler.MexilhaoRankingFormatter;
 public class MexilhaoRankingScheduler {
 
     private static final ZoneId BRAZIL_ZONE = ZoneId.of(BotMessages.BRAZIL_ZONE);
+    private static final String TIPO_WEEKLY = "weekly";
+    private static final String TIPO_MONTHLY = "monthly";
 
     private final MexilhaoRankingService rankingService;
     private final MexilhaoRankingFormatter formatter;
@@ -53,34 +53,39 @@ public class MexilhaoRankingScheduler {
         }
     }
 
-    // REMOVIDO O DAS 07:00 (Manhã)
-
-    // 🌙 Diário: 19:00
     @Scheduled(cron = "0 0 19 * * *", zone = "America/Sao_Paulo")
     public void publishDailyEvening() {
-        publishDaily("Noite");
+        publishDaily();
     }
 
-    // 📅 Semanal: Domingo às 19:00
     @Scheduled(cron = "0 0 19 * * SUN", zone = "America/Sao_Paulo")
     public void publishWeekly() {
-        publishPeriod("Semanal", "weekly");
+        publishPeriod(TIPO_WEEKLY);
     }
 
-    // 🗓️ Mensal: Dia 1º de cada mês às 12:00
     @Scheduled(cron = "0 0 12 1 * *", zone = "America/Sao_Paulo")
     public void publishMonthly() {
-        publishPeriod("Mensal", "monthly");
+        publishPeriod(TIPO_MONTHLY);
     }
 
     public void publishManual(long chatIdOrigem, long chatIdDestino, String tipo) {
         LocalDate hoje = LocalDate.now(BRAZIL_ZONE);
         MexilhaoRanking ranking;
+        String titulo;
 
         switch (tipo.toLowerCase()) {
-            case "semanal" -> ranking = rankingService.buildWeeklyRanking(chatIdOrigem, hoje);
-            case "mensal" -> ranking = rankingService.buildMonthlyRanking(chatIdOrigem, hoje);
-            default -> ranking = rankingService.buildDailyRanking(chatIdOrigem, hoje);
+            case TIPO_WEEKLY -> {
+                ranking = rankingService.buildWeeklyRanking(chatIdOrigem, hoje);
+                titulo = formatter.tituloSemanal(hoje);
+            }
+            case TIPO_MONTHLY -> {
+                ranking = rankingService.buildMonthlyRanking(chatIdOrigem, hoje);
+                titulo = formatter.tituloMensal(hoje);
+            }
+            default -> {
+                ranking = rankingService.buildDailyRanking(chatIdOrigem, hoje);
+                titulo = formatter.tituloDiario(hoje);
+            }
         }
 
         if (ranking.isEmpty()) {
@@ -90,15 +95,6 @@ public class MexilhaoRankingScheduler {
                     tipo);
             return;
         }
-
-        String titulo =
-                switch (tipo.toLowerCase()) {
-                    case "semanal" -> "Ranking Semanal 🏆";
-                    case "mensal" -> "Ranking Mensal 🏆";
-                    default ->
-                            "Ranking Diário — " + hoje.format(DateTimeFormatter.ofPattern("dd/MM"));
-                };
-
         telegramFacade.enviarMensagemHtml(chatIdDestino, formatter.format(ranking, titulo));
         log.info(
                 "Mexilhão ranking enviado manualmente (origem={}, destino={}, tipo={})",
@@ -107,19 +103,15 @@ public class MexilhaoRankingScheduler {
                 tipo);
     }
 
-    private void publishDaily(String periodo) {
+    private void publishDaily() {
         if (!enabled || publishChatIds.isEmpty()) return;
         LocalDate hoje = LocalDate.now(BRAZIL_ZONE);
-
         for (Long chatId : publishChatIds) {
             try {
                 MexilhaoRanking ranking = rankingService.buildDailyRanking(chatId, hoje);
                 if (!ranking.isEmpty()) {
-                    String titulo =
-                            String.format(
-                                    "Ranking Diário (%s) — %s",
-                                    periodo, hoje.format(DateTimeFormatter.ofPattern("dd/MM")));
-                    telegramFacade.enviarMensagemHtml(chatId, formatter.format(ranking, titulo));
+                    telegramFacade.enviarMensagemHtml(
+                            chatId, formatter.format(ranking, formatter.tituloDiario(hoje)));
                 }
             } catch (Exception e) {
                 log.error("Erro ao enviar ranking diário para chat {}", chatId, e);
@@ -127,23 +119,24 @@ public class MexilhaoRankingScheduler {
         }
     }
 
-    private void publishPeriod(String periodoNome, String tipo) {
+    private void publishPeriod(String tipo) {
         if (!enabled || publishChatIds.isEmpty()) return;
         LocalDate hoje = LocalDate.now(BRAZIL_ZONE);
-
         for (Long chatId : publishChatIds) {
             try {
                 MexilhaoRanking ranking =
-                        tipo.equals("weekly")
+                        TIPO_WEEKLY.equals(tipo)
                                 ? rankingService.buildWeeklyRanking(chatId, hoje)
                                 : rankingService.buildMonthlyRanking(chatId, hoje);
-
                 if (!ranking.isEmpty()) {
-                    String titulo = "Ranking " + periodoNome + " 🏆";
+                    String titulo =
+                            TIPO_WEEKLY.equals(tipo)
+                                    ? formatter.tituloSemanal(hoje)
+                                    : formatter.tituloMensal(hoje);
                     telegramFacade.enviarMensagemHtml(chatId, formatter.format(ranking, titulo));
                 }
             } catch (Exception e) {
-                log.error("Erro ao enviar ranking {} para chat {}", periodoNome, chatId, e);
+                log.error("Erro ao enviar ranking {} para chat {}", tipo, chatId, e);
             }
         }
     }

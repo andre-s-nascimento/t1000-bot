@@ -1,4 +1,3 @@
-/* (c) 2026 | 04/11/2026 */
 package net.ddns.adambravo79.tmill.service;
 
 import java.time.LocalDate;
@@ -20,108 +19,94 @@ public class MexilhaoParserService {
 
     private static final ZoneId BRAZIL_ZONE = ZoneId.of(BotMessages.BRAZIL_ZONE);
 
-    // 1. Acha os pontos e o percentual
-    private static final Pattern PONTOS_PATTERN =
-            Pattern.compile(
-                    "(\\d+)\\s*pontos\\s*·\\s*mais fundo que\\s*(\\d+)%", Pattern.UNICODE_CASE);
+    // Quantificadores possessivos evitam backtracking super-linear.
+    // Só começa no início de uma sequência de dígitos e limita a 9 dígitos
+    // (também evita NumberFormatException no parseInt).
+    private static final Pattern PONTOS_PATTERN = Pattern.compile("(?<!\\d)(\\d{1,9})\\s++pontos");
 
-    // 2. Acha o round
     private static final Pattern ROUND_PATTERN =
-            Pattern.compile("Mexilhão\\s*#(\\d+)", Pattern.UNICODE_CASE);
+            Pattern.compile("Mexilhão\\s*#(\\d+)", Pattern.UNICODE_CASE | Pattern.CANON_EQ);
 
-    // 3. Acha a URL e o código
     private static final Pattern URL_PATTERN =
             Pattern.compile("(https://mexilhao\\.io/r/(\\d+)/([\\w-]+))", Pattern.UNICODE_CASE);
 
-    // 4. Acha a profundidade (se vier no preview colado)
     private static final Pattern PROFUNDIDADE_PATTERN =
             Pattern.compile("Desceu\\s*([\\d.]+)\\s*m\\s*\\(([^)]+)\\)", Pattern.UNICODE_CASE);
 
-    // 5. Captura os emojis (bloco de símbolos/emojis)
-    // Pega qualquer sequência de emojis que esteja entre a linha de pontos e a frase "Consegue
-    // descer"
+    // 🔧 FIX S8786: trocado +? (lazy) por + (guloso) — sem backtracking super-linear
     private static final Pattern EMOJIS_PATTERN =
             Pattern.compile(
-                    "mergulhadores\\s*([^a-zA-Z0-9\\s]+?)\\s*Consegue descer",
-                    Pattern.UNICODE_CASE);
+                    "mergulhadores\\s+([^a-zA-Z0-9\\s]+)\\s+Consegue descer",
+                    Pattern.UNICODE_CASE | Pattern.CANON_EQ);
+
+    // Só começa no início da sequência de símbolos e limita o tamanho.
+    private static final Pattern EMOJIS_FALLBACK =
+            Pattern.compile(
+                    "(?<![^a-zA-Z0-9\\s\\u00C0-\\u017F])"
+                            + "([^a-zA-Z0-9\\s\\u00C0-\\u017F]{1,50})\\s++Consegue descer");
 
     public List<MexilhaoEntry> parse(String rawMessage, LocalDate date, String playerName) {
         List<MexilhaoEntry> entries = new ArrayList<>();
-        if (rawMessage == null || rawMessage.isBlank()) {
-            return entries;
-        }
+        if (rawMessage == null || rawMessage.isBlank()) return entries;
 
-        // Substitui caracteres invisíveis e normaliza espaços/quebras de linha
-        String texto =
-                rawMessage
-                        .replaceAll("[\\u200B-\\u200D\\uFEFF]", "") // Remove zero-width spaces
-                        .replaceAll("\\R+", " ") // Troca quebras por espaço
-                        .replaceAll("\\s+", " "); // Colapsa espaços múltiplos
-
+        String texto = normalizar(rawMessage);
         Matcher mPontos = PONTOS_PATTERN.matcher(texto);
         Matcher mRound = ROUND_PATTERN.matcher(texto);
         Matcher mUrl = URL_PATTERN.matcher(texto);
 
-        // Verifica se encontrou o essencial (Pontos e URL)
-        if (mPontos.find() && mUrl.find() && mRound.find()) {
-            try {
-                int points = Integer.parseInt(mPontos.group(1));
-                int percentile = Integer.parseInt(mPontos.group(2));
-                int round = Integer.parseInt(mRound.group(1));
-                String url = mUrl.group(1);
-                String code = mUrl.group(3);
-
-                int depth = 0;
-                String layer = "";
-                Matcher mProfundidade = PROFUNDIDADE_PATTERN.matcher(texto);
-                if (mProfundidade.find()) {
-                    depth = Integer.parseInt(mProfundidade.group(1).replace(".", ""));
-                    layer = mProfundidade.group(2).strip();
-                }
-
-                if (depth == 0) {
-                    depth = points * 10;
-                }
-
-                String emojis = "";
-                Matcher mEmojis = EMOJIS_PATTERN.matcher(texto);
-                if (mEmojis.find()) {
-                    emojis = mEmojis.group(1).strip();
-                } else {
-                    // Fallback: Tenta pegar qualquer bloco de emojis que esteja antes da frase
-                    // "Consegue descer"
-                    Matcher mFallback =
-                            Pattern.compile("([^a-zA-Z0-9\\s\\u00C0-\\u017F]+?)\\s*Consegue descer")
-                                    .matcher(texto);
-                    if (mFallback.find()) {
-                        emojis = mFallback.group(1).strip();
-                    }
-                }
-
-                MexilhaoEntry entry =
-                        new MexilhaoEntry(
-                                playerName,
-                                round,
-                                points,
-                                percentile,
-                                depth,
-                                layer,
-                                emojis,
-                                url,
-                                code,
-                                date);
-
-                entries.add(entry);
-
-            } catch (RuntimeException ex) {
-                log.warn("Erro ao processar dados extraídos do Mexilhão: {}", ex.getMessage());
-            }
+        if (!mPontos.find() || !mUrl.find() || !mRound.find()) {
+            return entries;
         }
 
+        try {
+            int points = Integer.parseInt(mPontos.group(1));
+            int round = Integer.parseInt(mRound.group(1));
+            String url = mUrl.group(1);
+            String code = mUrl.group(3);
+            int depth = extrairDepth(texto, points);
+            String layer = extrairLayer(texto);
+            String emojis = extrairEmojis(texto);
+
+            entries.add(
+                    new MexilhaoEntry(
+                            playerName, round, points, depth, layer, emojis, url, code, date));
+        } catch (RuntimeException ex) {
+            log.warn("Erro ao processar dados extraídos do Mexilhão: {}", ex.getMessage());
+        }
         return entries;
     }
 
     public List<MexilhaoEntry> parse(String rawMessage, String playerName) {
         return parse(rawMessage, LocalDate.now(BRAZIL_ZONE), playerName);
+    }
+
+    private String normalizar(String raw) {
+        return raw.replaceAll("[\\u200B-\\u200D\\uFEFF]", "")
+                .replaceAll("\\R+", " ")
+                .replaceAll("\\s+", " ");
+    }
+
+    private int extrairDepth(String texto, int points) {
+        Matcher m = PROFUNDIDADE_PATTERN.matcher(texto);
+        if (m.find()) {
+            return Integer.parseInt(m.group(1).replace(".", ""));
+        }
+        return points * 10;
+    }
+
+    private String extrairLayer(String texto) {
+        Matcher m = PROFUNDIDADE_PATTERN.matcher(texto);
+        if (m.find()) {
+            return m.group(2).strip();
+        }
+        return "";
+    }
+
+    private String extrairEmojis(String texto) {
+        Matcher m = EMOJIS_PATTERN.matcher(texto);
+        if (m.find()) return m.group(1).strip();
+        Matcher fb = EMOJIS_FALLBACK.matcher(texto);
+        if (fb.find()) return fb.group(1).strip();
+        return "";
     }
 }

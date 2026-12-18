@@ -1,7 +1,5 @@
-/* (c) 2026 | 04/11/2026 */
 package net.ddns.adambravo79.tmill.repository;
 
-import java.sql.Date;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -25,13 +23,12 @@ public class MexilhaoEntryRepository {
                             rs.getString("player_name"),
                             rs.getInt("round"),
                             rs.getInt("points"),
-                            rs.getInt("percentile"),
                             rs.getInt("depth_meters"),
                             rs.getString("layer"),
                             rs.getString("emojis"),
                             rs.getString("share_url"),
                             rs.getString("share_code"),
-                            rs.getDate("played_at").toLocalDate());
+                            rs.getObject("played_at", LocalDate.class));
 
     public List<MexilhaoEntry> findRankingByDate(long chatId, LocalDate date) {
         String sql =
@@ -40,10 +37,9 @@ public class MexilhaoEntryRepository {
                 WHERE chat_id = ? AND played_at = ?
                 ORDER BY points DESC, depth_meters DESC, player_name ASC
                 """;
-        return jdbc.query(sql, MAPPER, chatId, Date.valueOf(date));
+        return jdbc.query(sql, MAPPER, chatId, date);
     }
 
-    // 🆕 NOVO MÉTODO: Busca por período (Semanal e Mensal)
     public List<MexilhaoEntry> findRankingByPeriod(
             long chatId, LocalDate startDate, LocalDate endDate) {
         String sql =
@@ -52,7 +48,7 @@ public class MexilhaoEntryRepository {
                 WHERE chat_id = ? AND played_at >= ? AND played_at <= ?
                 ORDER BY points DESC, depth_meters DESC, player_name ASC
                 """;
-        return jdbc.query(sql, MAPPER, chatId, Date.valueOf(startDate), Date.valueOf(endDate));
+        return jdbc.query(sql, MAPPER, chatId, startDate, endDate);
     }
 
     public List<LocalDate> distinctDates(long chatId, int limit) {
@@ -61,7 +57,8 @@ public class MexilhaoEntryRepository {
                 SELECT DISTINCT played_at FROM mexlhao_entries
                 WHERE chat_id = ? ORDER BY played_at DESC LIMIT ?
                 """;
-        return jdbc.query(sql, (rs, i) -> rs.getDate("played_at").toLocalDate(), chatId, limit);
+        return jdbc.query(
+                sql, (rs, i) -> rs.getObject("played_at", LocalDate.class), chatId, limit);
     }
 
     @Transactional
@@ -69,12 +66,11 @@ public class MexilhaoEntryRepository {
         String sql =
                 """
                 INSERT INTO mexlhao_entries
-                  (chat_id, player_name, round, points, percentile,
+                  (chat_id, player_name, round, points,
                    depth_meters, layer, emojis, share_url, share_code, played_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                VALUES (?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT (chat_id, player_name, played_at) DO NOTHING
                 """;
-
         int rows =
                 jdbc.update(
                         sql,
@@ -82,14 +78,12 @@ public class MexilhaoEntryRepository {
                         entry.playerName(),
                         entry.round(),
                         entry.points(),
-                        entry.percentile(),
                         entry.depthMeters(),
                         entry.layer(),
                         entry.emojis(),
                         entry.shareUrl(),
                         entry.shareCode(),
-                        Date.valueOf(entry.playedAt()));
-
-        return rows > 0; // Retorna true se inseriu, false se já existia
+                        entry.playedAt());
+        return rows > 0;
     }
 }

@@ -60,7 +60,7 @@ class MexilhaoEntryRepositoryTest {
     }
 
     private MexilhaoEntry createEntry(String name, int points, LocalDate date) {
-        return new MexilhaoEntry(name, 1, points, 50, points * 10, "L", "E", "U", "C", date);
+        return new MexilhaoEntry(name, 1, points, 50, "L", "E", "U", "C", date);
     }
 
     @Test
