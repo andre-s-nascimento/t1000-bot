@@ -34,24 +34,23 @@ class MexilhaoRankingFormatterTest {
     @Test
     void format_deveAplicarMedalhasEFormatacao() {
         MexilhaoEntry p1 =
-                new MexilhaoEntry("André", 1, 1500, 5, 15000, "L", "E", "U", "C", dataTeste);
+                new MexilhaoEntry("André", 1, 1500, 15000, "L", "E", "U", "C", dataTeste);
         MexilhaoEntry p2 =
-                new MexilhaoEntry("Silas", 1, 1200, 10, 12000, "L", "E", "U", "C", dataTeste);
-        MexilhaoEntry p3 =
-                new MexilhaoEntry("Tuto", 1, 800, 22, 8000, "L", "E", "U", "C", dataTeste);
-        MexilhaoEntry p4 =
-                new MexilhaoEntry("Thaís", 1, 400, 50, 4000, "L", "E", "U", "C", dataTeste);
+                new MexilhaoEntry("Silas", 1, 1200, 12000, "L", "E", "U", "C", dataTeste);
+        MexilhaoEntry p3 = new MexilhaoEntry("Tuto", 1, 800, 8000, "L", "E", "U", "C", dataTeste);
+        MexilhaoEntry p4 = new MexilhaoEntry("Thaís", 1, 400, 4000, "L", "E", "U", "C", dataTeste);
 
         MexilhaoRanking ranking = new MexilhaoRanking(dataTeste, List.of(p1, p2, p3, p4));
         String resultado = formatter.format(ranking);
 
         // Pódio
-        assertThat(resultado).contains("🥇 <b>André</b> — 1500 pts · 15.000 m · top 95%");
-        assertThat(resultado).contains("🥈 <b>Silas</b> — 1200 pts · 12.000 m · top 90%");
-        assertThat(resultado).contains("🥉 <b>Tuto</b> — 800 pts · 8.000 m · top 78%");
+        assertThat(resultado)
+                .contains("🥇 <b>André</b> — 1500 pts · 15.000 m")
+                .contains("🥈 <b>Silas</b> — 1200 pts · 12.000 m")
+                .contains("🥉 <b>Tuto</b> — 800 pts · 8.000 m")
 
-        // Numeração a partir do 4º
-        assertThat(resultado).contains(" 4. <b>Thaís</b> — 400 pts · 4.000 m · top 50%");
+                // Numeração a partir do 4º
+                .contains(" 4. <b>Thaís</b> — 400 pts · 4.000 m");
     }
 
     @Test
@@ -59,16 +58,7 @@ class MexilhaoRankingFormatterTest {
         // Nome com caracteres que quebram o HTML
         MexilhaoEntry p1 =
                 new MexilhaoEntry(
-                        "André <AdamBravo79> & Cia",
-                        1,
-                        100,
-                        50,
-                        1000,
-                        "L",
-                        "E",
-                        "U",
-                        "C",
-                        dataTeste);
+                        "André <AdamBravo79> & Cia", 1, 100, 1000, "L", "E", "U", "C", dataTeste);
         MexilhaoRanking ranking = new MexilhaoRanking(dataTeste, List.of(p1));
 
         String resultado = formatter.format(ranking);
@@ -79,8 +69,8 @@ class MexilhaoRankingFormatterTest {
 
     @Test
     void format_deveExibirTotalDeMergulhadores() {
-        MexilhaoEntry p1 = new MexilhaoEntry("A", 1, 100, 50, 1000, "L", "E", "U", "C", dataTeste);
-        MexilhaoEntry p2 = new MexilhaoEntry("B", 1, 100, 50, 1000, "L", "E", "U", "C", dataTeste);
+        MexilhaoEntry p1 = new MexilhaoEntry("A", 1, 100, 1000, "L", "E", "U", "C", dataTeste);
+        MexilhaoEntry p2 = new MexilhaoEntry("B", 1, 100, 1000, "L", "E", "U", "C", dataTeste);
 
         MexilhaoRanking ranking = new MexilhaoRanking(dataTeste, List.of(p1, p2));
         String resultado = formatter.format(ranking);

@@ -15,6 +15,10 @@ class MexilhaoRankingTest {
 
     private final LocalDate dataTeste = LocalDate.of(2026, 12, 7);
 
+    private MexilhaoEntry criarEntry(String jogador, int pontos) {
+        return new MexilhaoEntry(jogador, 1, pontos, pontos * 10, "L", "E", "U", "C", dataTeste);
+    }
+
     @Test
     void deveProtegerContraListaNula() {
         MexilhaoRanking ranking = new MexilhaoRanking(dataTeste, null);
@@ -26,16 +30,13 @@ class MexilhaoRankingTest {
 
     @Test
     void deveCriarCopiaImutavelDaLista() {
-        // Criamos uma lista mutável
         List<MexilhaoEntry> listaMutavel = new ArrayList<>();
-        listaMutavel.add(
-                new MexilhaoEntry("Teste 1", 1, 100, 50, 1000, "L", "E", "U", "C", dataTeste));
+        listaMutavel.add(criarEntry("Teste 1", 100));
 
         MexilhaoRanking ranking = new MexilhaoRanking(dataTeste, listaMutavel);
 
         // Modificamos a lista original após criar o DTO
-        listaMutavel.add(
-                new MexilhaoEntry("Teste 2", 1, 200, 60, 2000, "L", "E", "U", "C", dataTeste));
+        listaMutavel.add(criarEntry("Teste 2", 200));
 
         // O DTO não deve ser afetado pela modificação externa
         assertThat(ranking.entries()).hasSize(1);
@@ -44,11 +45,14 @@ class MexilhaoRankingTest {
 
     @Test
     void deveRetornarListaImutavel() {
-        MexilhaoRanking ranking = new MexilhaoRanking(dataTeste, List.of());
+        // Lista mutável na entrada: o teste só passa se o DTO fizer a proteção,
+        // e não porque List.of() já é imutável.
+        MexilhaoRanking ranking = new MexilhaoRanking(dataTeste, new ArrayList<>());
+        List<MexilhaoEntry> entries = ranking.entries();
+        MexilhaoEntry novaEntry = criarEntry("Teste", 100);
 
-        // Tentar adicionar um item diretamente na lista do DTO deve lançar
-        // UnsupportedOperationException
-        assertThatThrownBy(() -> ranking.entries().add(null))
+        // Só o add() fica dentro da lambda (java:S5778)
+        assertThatThrownBy(() -> entries.add(novaEntry))
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
@@ -58,9 +62,8 @@ class MexilhaoRankingTest {
         assertThat(vazio.isEmpty()).isTrue();
         assertThat(vazio.totalPlayers()).isZero();
 
-        MexilhaoEntry entry =
-                new MexilhaoEntry("Teste", 1, 100, 50, 1000, "L", "E", "U", "C", dataTeste);
-        MexilhaoRanking preenchido = new MexilhaoRanking(dataTeste, List.of(entry));
+        MexilhaoRanking preenchido =
+                new MexilhaoRanking(dataTeste, List.of(criarEntry("Teste", 100)));
 
         assertThat(preenchido.isEmpty()).isFalse();
         assertThat(preenchido.totalPlayers()).isEqualTo(1);

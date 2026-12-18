@@ -1,7 +1,9 @@
-/* (c) 2026 | 04/11/2026 */
 package net.ddns.adambravo79.tmill.telegram.handler;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.util.Locale;
 
 import org.springframework.stereotype.Component;
 
@@ -11,7 +13,9 @@ import net.ddns.adambravo79.tmill.model.MexilhaoEntry;
 @Component
 public class MexilhaoRankingFormatter {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM");
+    private static final DateTimeFormatter DATE_FMT_FULL =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public String format(MexilhaoRanking ranking, String titulo) {
         StringBuilder sb = new StringBuilder();
@@ -36,18 +40,42 @@ public class MexilhaoRankingFormatter {
                     .append(" pts")
                     .append(" · ")
                     .append(e.displayDepth())
-                    .append(" · top ")
-                    .append(100 - e.percentile())
-                    .append("%\n");
+                    .append("\n");
             pos++;
         }
         sb.append("\n<i>").append(ranking.totalPlayers()).append(" mergulhadores</i>");
         return sb.toString();
     }
 
-    // Mantém compatibilidade com outras chamadas que não passam o título
     public String format(MexilhaoRanking ranking) {
-        return format(ranking, "Ranking Mexilhão — " + ranking.date().format(DATE_FMT));
+        return format(ranking, "Ranking Mexilhão — " + ranking.date().format(DATE_FMT_FULL));
+    }
+
+    /**
+     * Gera título para o ranking DIÁRIO.
+     */
+    public String tituloDiario(LocalDate date) {
+        return "Ranking Diário — " + date.format(DATE_FMT_FULL);
+    }
+
+    /**
+     * Gera título para o ranking SEMANAL (segunda a domingo).
+     * @param endDate data final (domingo)
+     */
+    public String tituloSemanal(LocalDate endDate) {
+        LocalDate startDate = endDate.minusDays(6); // segunda
+        return String.format(
+                "Ranking Semanal — %s a %s", startDate.format(DATE_FMT), endDate.format(DATE_FMT));
+    }
+
+    /**
+     * Gera título para o ranking MENSAL.
+     * @param date qualquer data dentro do mês (ex: último dia ou data atual)
+     */
+    public String tituloMensal(LocalDate date) {
+        Locale ptBr = Locale.of("pt", "BR");
+        String mesExtenso = date.getMonth().getDisplayName(TextStyle.FULL, ptBr);
+        return String.format("Ranking Mensal — %s/%d", mesExtenso, date.getYear());
     }
 
     private static String escape(String s) {

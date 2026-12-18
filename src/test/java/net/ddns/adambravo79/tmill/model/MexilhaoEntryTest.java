@@ -6,44 +6,22 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class MexilhaoEntryTest {
+
+    private final LocalDate dataTeste = LocalDate.of(2026, 12, 7);
 
     @Test
     void deveValidarPlayerName() {
         // Nulo
         assertThatThrownBy(
-                        () ->
-                                new MexilhaoEntry(
-                                        null,
-                                        1,
-                                        100,
-                                        50,
-                                        1000,
-                                        "L",
-                                        "E",
-                                        "U",
-                                        "C",
-                                        LocalDate.now()))
+                        () -> new MexilhaoEntry(null, 1, 100, 1000, "L", "E", "U", "C", dataTeste))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("playerName obrigatório");
 
         // Em branco
         assertThatThrownBy(
-                        () ->
-                                new MexilhaoEntry(
-                                        "   ",
-                                        1,
-                                        100,
-                                        50,
-                                        1000,
-                                        "L",
-                                        "E",
-                                        "U",
-                                        "C",
-                                        LocalDate.now()))
+                        () -> new MexilhaoEntry("   ", 1, 100, 1000, "L", "E", "U", "C", dataTeste))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("playerName obrigatório");
     }
@@ -52,7 +30,7 @@ class MexilhaoEntryTest {
     void deveTruncarPlayerNameSeMaiorQue64Caracteres() {
         String nomeLongo = "A".repeat(70);
         MexilhaoEntry entry =
-                new MexilhaoEntry(nomeLongo, 1, 100, 50, 1000, "L", "E", "U", "C", LocalDate.now());
+                new MexilhaoEntry(nomeLongo, 1, 100, 1000, "L", "E", "U", "C", dataTeste);
 
         assertThat(entry.playerName()).hasSize(64);
     }
@@ -60,8 +38,8 @@ class MexilhaoEntryTest {
     @Test
     void deveFazerStripNoPlayerName() {
         MexilhaoEntry entry =
-                new MexilhaoEntry(
-                        "  André  ", 1, 100, 50, 1000, "L", "E", "U", "C", LocalDate.now());
+                new MexilhaoEntry("  André  ", 1, 100, 1000, "L", "E", "U", "C", dataTeste);
+
         assertThat(entry.playerName()).isEqualTo("André");
     }
 
@@ -70,38 +48,9 @@ class MexilhaoEntryTest {
         assertThatThrownBy(
                         () ->
                                 new MexilhaoEntry(
-                                        "Teste",
-                                        1,
-                                        -10,
-                                        50,
-                                        1000,
-                                        "L",
-                                        "E",
-                                        "U",
-                                        "C",
-                                        LocalDate.now()))
+                                        "Teste", 1, -10, 1000, "L", "E", "U", "C", dataTeste))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("points inválido");
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {-1, 101})
-    void deveValidarPercentile(int percentilInvalido) {
-        assertThatThrownBy(
-                        () ->
-                                new MexilhaoEntry(
-                                        "Teste",
-                                        1,
-                                        100,
-                                        percentilInvalido,
-                                        1000,
-                                        "L",
-                                        "E",
-                                        "U",
-                                        "C",
-                                        LocalDate.now()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("percentile inválido");
     }
 
     @Test
@@ -109,16 +58,7 @@ class MexilhaoEntryTest {
         assertThatThrownBy(
                         () ->
                                 new MexilhaoEntry(
-                                        "Teste",
-                                        1,
-                                        100,
-                                        50,
-                                        -100,
-                                        "L",
-                                        "E",
-                                        "U",
-                                        "C",
-                                        LocalDate.now()))
+                                        "Teste", 1, 100, -100, "L", "E", "U", "C", dataTeste))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("depthMeters inválido");
     }
@@ -126,7 +66,7 @@ class MexilhaoEntryTest {
     @Test
     void deveAplicarDataPadraoSeNula() {
         MexilhaoEntry entry =
-                new MexilhaoEntry("Teste", 1, 100, 50, 1000, null, null, null, null, null);
+                new MexilhaoEntry("Teste", 1, 100, 1000, null, null, null, null, null);
 
         assertThat(entry.playedAt()).isEqualTo(LocalDate.now());
         assertThat(entry.layer()).isEmpty();
@@ -139,26 +79,18 @@ class MexilhaoEntryTest {
     void deveFormatarDisplayDepthCorretamente() {
         // Teste com milhar
         MexilhaoEntry entry1 =
-                new MexilhaoEntry("Teste", 1, 280, 50, 2800, "L", "E", "U", "C", LocalDate.now());
+                new MexilhaoEntry("Teste", 1, 280, 2800, "L", "E", "U", "C", dataTeste);
         assertThat(entry1.displayDepth()).isEqualTo("2.800 m");
 
         // Teste sem milhar
         MexilhaoEntry entry2 =
-                new MexilhaoEntry("Teste", 1, 85, 50, 850, "L", "E", "U", "C", LocalDate.now());
+                new MexilhaoEntry("Teste", 1, 85, 850, "L", "E", "U", "C", dataTeste);
         assertThat(entry2.displayDepth()).isEqualTo("850 m");
     }
 
     @Test
-    void deveCalcularTopPercentCorretamente() {
-        MexilhaoEntry entry =
-                new MexilhaoEntry("Teste", 1, 100, 74, 1000, "L", "E", "U", "C", LocalDate.now());
-        assertThat(entry.topPercent()).isEqualTo(26);
-    }
-
-    @Test
     void withFixedDepthDeveCorrigirProfundidadeSeZero() {
-        MexilhaoEntry entry =
-                new MexilhaoEntry("Teste", 1, 150, 50, 0, "L", "E", "U", "C", LocalDate.now());
+        MexilhaoEntry entry = new MexilhaoEntry("Teste", 1, 150, 0, "L", "E", "U", "C", dataTeste);
         MexilhaoEntry fixed = entry.withFixedDepth();
 
         assertThat(fixed.depthMeters()).isEqualTo(1500); // 150 * 10
@@ -168,7 +100,7 @@ class MexilhaoEntryTest {
     @Test
     void withFixedDepthNaoDeveAlterarSeJaTemValor() {
         MexilhaoEntry entry =
-                new MexilhaoEntry("Teste", 1, 150, 50, 1234, "L", "E", "U", "C", LocalDate.now());
+                new MexilhaoEntry("Teste", 1, 150, 1234, "L", "E", "U", "C", dataTeste);
         MexilhaoEntry fixed = entry.withFixedDepth();
 
         assertThat(fixed.depthMeters()).isEqualTo(1234);
