@@ -4,12 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
+import java.time.Month;
 
 import org.junit.jupiter.api.Test;
 
 class MexilhaoEntryTest {
 
-    private final LocalDate dataTeste = LocalDate.of(2026, 12, 7);
+    private final LocalDate dataTeste = LocalDate.of(2026, Month.DECEMBER, 7);
 
     @Test
     void deveValidarPlayerName() {
