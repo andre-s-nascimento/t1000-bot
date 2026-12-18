@@ -76,19 +76,18 @@ public class MexilhaoHandler extends AbstractCommandHandler {
         String titulo;
 
         switch (tipo) {
-            case SEMANAL:
+            case SEMANAL -> {
                 ranking = rankingService.buildWeeklyRanking(chatId, dataAlvo);
-                titulo = "Ranking Semanal 🏆";
-                break;
-            case MENSAL:
+                titulo = formatter.tituloSemanal(dataAlvo);
+            }
+            case MENSAL -> {
                 ranking = rankingService.buildMonthlyRanking(chatId, dataAlvo);
-                titulo = "Ranking Mensal 🏆";
-                break;
-            default:
+                titulo = formatter.tituloMensal(dataAlvo);
+            }
+            default -> {
                 ranking = rankingService.buildDailyRanking(chatId, dataAlvo);
-                titulo =
-                        "Ranking Diário — " + dataAlvo.format(DateTimeFormatter.ofPattern("dd/MM"));
-                break;
+                titulo = formatter.tituloDiario(dataAlvo);
+            }
         }
 
         if (ranking.isEmpty()) {

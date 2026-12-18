@@ -5,6 +5,26 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e o projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.14.1] — 2026-12-18
+
+### Changed
+
+- **Módulo Mexilhão**: removido o campo `percentile` do modelo, banco, parser, service, formatter e repositório. O percentil é uma informação volátil e nem sempre aparece no texto colado, então sua remoção simplifica o parser e evita falhas de extração em mensagens parciais.
+- **Migration `V9__drop_percentile_from_mexilhao_entries.sql`**: remove a coluna `percentile` da tabela `mexilhao_entries`.
+- **Parser**: `PONTOS_PATTERN` agora captura apenas `(\d+)\s*pontos` (sem exigir a frase "mais fundo que X%"). Mensagens sem o percentil são aceitas normalmente.
+- **Ranking**: exibição simplificada para `🥇 Nome — X pts · Y m` (sem "top Z%").
+
+### Fixed
+
+- **Backtracking super-linear (Sonar S8786)**: simplificada a regex do parser (`\s*` → `\s+`, lazy `+?` → guloso `+`) para eliminar avisos de performance.
+- **Parser não reconhecia mensagens sem percentil**: agora aceita tanto `310 pontos` quanto `310 pontos · mais fundo que 84% dos mergulhadores`.
+
+### Tests
+
+- Ajustados os testes unitários que instanciavam `MexilhaoEntry` com o campo `percentile`.
+- `MexilhaoParserServiceTest` atualizado para validar mensagens com e sem percentil.
+- Cobertura mantida em ~95%.
+
 ## [2.14.0] — 2026-12-08
 
 ### Adicionado

@@ -1,6 +1,6 @@
 # 🎬 T-1000 Bot
 
-> **Versão atual: v2.14.0** | Branch: `main` | Último build: 2026-12-08
+> **Versão atual: v2.14.1** | Branch: `main` | Último build: 2026-12-18
 >
 > _Evolução do T1000 Bot — de bot simples para plataforma de entretenimento inteligente, assíncrona e observável._
 
@@ -12,7 +12,7 @@ Bot para Telegram que **transcreve áudios** com IA (Whisper + refinamento OpenA
 ![Tests](https://img.shields.io/badge/tests-360%2B_passing-success)
 ![Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
-![Status](https://img.shields.io/badge/status-v2.14.0-blueviolet)
+![Status](https://img.shields.io/badge/status-v2.14.1-blueviolet)
 ![CI](https://github.com/andre-s-nascimento/t1000-bot/actions/workflows/ci.yml/badge.svg)
 
 ---
@@ -732,6 +732,18 @@ Andre Nascimento
 ---
 
 ## 📋 Changelog resumido
+
+🆕 **v2.14.1 — Ajuste no Módulo Mexilhão** (2026-12-18)
+
+**Changed:**
+
+- ✅ Removido o campo `percentile` do modelo, banco e parser (mensagens sem percentil agora são aceitas).
+- ✅ Migration `V9` remove a coluna `percentile`.
+- ✅ Parser simplificado para evitar backtracking (Sonar S8786).
+
+**Fixed:**
+
+- ✅ Parser agora aceita tanto `310 pontos` quanto `310 pontos · mais fundo que 84% dos mergulhadores`.
 
 🆕 **v2.14.0 — Módulo Mexilhão** (2026-12-08)
 **Nova feature:**

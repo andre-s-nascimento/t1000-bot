@@ -32,7 +32,7 @@ class MexilhaoParserServiceTest {
         assertThat(entry.playerName()).isEqualTo("André");
         assertThat(entry.round()).isEqualTo(14);
         assertThat(entry.points()).isEqualTo(280);
-        assertThat(entry.percentile()).isEqualTo(81);
+
         assertThat(entry.depthMeters()).isEqualTo(2800); // Calculou points * 10
         assertThat(entry.emojis()).isEqualTo("🐟🦑🦑🦐🐟🐟🦑");
         assertThat(entry.shareCode()).isEqualTo("sllcssl");
@@ -54,7 +54,7 @@ class MexilhaoParserServiceTest {
         assertThat(entry.playerName()).isEqualTo("Silas");
         assertThat(entry.round()).isEqualTo(15);
         assertThat(entry.points()).isEqualTo(255);
-        assertThat(entry.percentile()).isEqualTo(54);
+
         assertThat(entry.depthMeters()).isEqualTo(2550);
         assertThat(entry.emojis()).isEqualTo("🦐⚪🦑🦐🦑🦀🦀");
     }

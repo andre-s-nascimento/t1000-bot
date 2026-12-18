@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -39,22 +40,16 @@ class MexilhaoRankingSchedulerTest {
 
     @BeforeEach
     void setUp() {
-        // Como o @Value é processado pelo Spring, usamos ReflectionTestUtils
-        // para injetar os valores manualmente no teste.
         ReflectionTestUtils.setField(scheduler, "enabled", true);
         ReflectionTestUtils.setField(scheduler, "publishChatIdsRaw", "-100123,-100456");
-
-        // Executa o PostConstruct para popular a lista de IDs
         scheduler.init();
     }
 
     @Test
     void init_deveParsearChatIdsCorretamente() {
-        // Verifica se a string "-100123,-100456" virou uma lista de Longs
         @SuppressWarnings("unchecked")
         List<Long> ids = (List<Long>) ReflectionTestUtils.getField(scheduler, "publishChatIds");
 
-        // 🔧 FIX: Substituído o 'assert' nativo pelo AssertJ
         assertThat(ids).isNotNull().hasSize(2);
         assertThat(ids.get(0)).isEqualTo(-100123L);
         assertThat(ids.get(1)).isEqualTo(-100456L);
@@ -81,23 +76,26 @@ class MexilhaoRankingSchedulerTest {
 
     @Test
     void publishDailyEvening_quandoRankingTemDados_enviaParaTodosOsChats() {
-        MexilhaoEntry entry = new MexilhaoEntry("A", 1, 100, 50, 1000, "L", "E", "U", "C", hoje);
+        MexilhaoEntry entry = new MexilhaoEntry("A", 1, 100, 1000, "L", "E", "U", "C", hoje);
         MexilhaoRanking ranking = new MexilhaoRanking(hoje, List.of(entry));
 
+        // 🔧 FIX: stubs locais (não no @BeforeEach)
+        lenient().when(formatter.tituloDiario(any())).thenReturn("Titulo Diario Mock");
         when(rankingService.buildDailyRanking(anyLong(), any())).thenReturn(ranking);
         when(formatter.format(any(), anyString())).thenReturn("Texto Formatado");
 
         scheduler.publishDailyEvening();
 
-        // Deve chamar 2 vezes (uma para cada chat da lista)
         verify(telegramFacade, times(2)).enviarMensagemHtml(anyLong(), eq("Texto Formatado"));
     }
 
     @Test
     void publishWeekly_deveChamarBuildWeeklyENviar() {
-        MexilhaoEntry entry = new MexilhaoEntry("A", 1, 100, 50, 1000, "L", "E", "U", "C", hoje);
+        MexilhaoEntry entry = new MexilhaoEntry("A", 1, 100, 1000, "L", "E", "U", "C", hoje);
         MexilhaoRanking ranking = new MexilhaoRanking(hoje, List.of(entry));
 
+        // 🔧 FIX: stub local
+        lenient().when(formatter.tituloSemanal(any())).thenReturn("Titulo Semanal Mock");
         when(rankingService.buildWeeklyRanking(anyLong(), any())).thenReturn(ranking);
         when(formatter.format(any(), anyString())).thenReturn("Texto Formatado");
 
@@ -109,9 +107,11 @@ class MexilhaoRankingSchedulerTest {
 
     @Test
     void publishMonthly_deveChamarBuildMonthlyENviar() {
-        MexilhaoEntry entry = new MexilhaoEntry("A", 1, 100, 50, 1000, "L", "E", "U", "C", hoje);
+        MexilhaoEntry entry = new MexilhaoEntry("A", 1, 100, 1000, "L", "E", "U", "C", hoje);
         MexilhaoRanking ranking = new MexilhaoRanking(hoje, List.of(entry));
 
+        // 🔧 FIX: stub local
+        lenient().when(formatter.tituloMensal(any())).thenReturn("Titulo Mensal Mock");
         when(rankingService.buildMonthlyRanking(anyLong(), any())).thenReturn(ranking);
         when(formatter.format(any(), anyString())).thenReturn("Texto Formatado");
 
@@ -126,21 +126,18 @@ class MexilhaoRankingSchedulerTest {
         long origem = -100111L;
         long destino = -100222L;
 
-        MexilhaoEntry entry = new MexilhaoEntry("A", 1, 100, 50, 1000, "L", "E", "U", "C", hoje);
+        MexilhaoEntry entry = new MexilhaoEntry("A", 1, 100, 1000, "L", "E", "U", "C", hoje);
         MexilhaoRanking ranking = new MexilhaoRanking(hoje, List.of(entry));
 
+        // 🔧 FIX: stub local
+        lenient().when(formatter.tituloDiario(any())).thenReturn("Titulo Diario Mock");
         when(rankingService.buildDailyRanking(origem, hoje)).thenReturn(ranking);
         when(formatter.format(any(), anyString())).thenReturn("Texto Formatado");
 
         scheduler.publishManual(origem, destino, "diario");
 
-        // Garante que buscou na origem correta
         verify(rankingService).buildDailyRanking(origem, hoje);
-
-        // 🔧 FIX: Removido o eq() desnecessário do destino
         verify(telegramFacade).enviarMensagemHtml(destino, "Texto Formatado");
-
-        // Garante que não mandou pros chats do publishChatIds
         verify(telegramFacade, never()).enviarMensagemHtml(eq(-100123L), anyString());
     }
 }

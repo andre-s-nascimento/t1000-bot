@@ -30,8 +30,8 @@ class MexilhaoRankingServiceTest {
 
     private final LocalDate hoje = LocalDate.of(2026, 12, 7);
 
-    private MexilhaoEntry createEntry(String name, int points, int depth, int percentile) {
-        return new MexilhaoEntry(name, 1, points, percentile, depth, "L", "E", "U", "C", hoje);
+    private MexilhaoEntry createEntry(String name, int points, int depth) {
+        return new MexilhaoEntry(name, 1, points, depth, "L", "E", "U", "C", hoje);
     }
 
     @Test
@@ -43,7 +43,7 @@ class MexilhaoRankingServiceTest {
 
     @Test
     void ingest_quandoSalvaComSucesso_retornaTrue() {
-        MexilhaoEntry entry = createEntry("Teste", 100, 1000, 50);
+        MexilhaoEntry entry = createEntry("Teste", 100, 1000);
         when(parser.parse(anyString(), any(LocalDate.class), anyString()))
                 .thenReturn(List.of(entry));
         when(repo.save(eq(1L), any(MexilhaoEntry.class))).thenReturn(true);
@@ -54,7 +54,7 @@ class MexilhaoRankingServiceTest {
 
     @Test
     void ingest_quandoJaJogouHoje_retornaFalse() {
-        MexilhaoEntry entry = createEntry("Teste", 100, 1000, 50);
+        MexilhaoEntry entry = createEntry("Teste", 100, 1000);
         when(parser.parse(anyString(), any(LocalDate.class), anyString()))
                 .thenReturn(List.of(entry));
         when(repo.save(eq(1L), any(MexilhaoEntry.class)))
@@ -67,16 +67,16 @@ class MexilhaoRankingServiceTest {
     @Test
     void buildDailyRanking_pegaMelhorJogadaPorJogador() {
         // O jogador A jogou 2 vezes no mesmo dia (simulando dados legados que burlaram a regra)
-        MexilhaoEntry a1 = createEntry("A", 100, 1000, 50);
-        MexilhaoEntry a2 = createEntry("A", 200, 2000, 60); // Melhor jogada (mais pontos)
-        MexilhaoEntry b = createEntry("B", 150, 1500, 55);
+        MexilhaoEntry a1 = createEntry("A", 100, 1000);
+        MexilhaoEntry a2 = createEntry("A", 200, 2000); // Melhor jogada (mais pontos)
+        MexilhaoEntry b = createEntry("B", 150, 1500);
 
         when(repo.findRankingByDate(1L, hoje)).thenReturn(List.of(a1, a2, b));
 
         MexilhaoRanking ranking = service.buildDailyRanking(1L, hoje);
 
         assertThat(ranking.entries()).hasSize(2);
-        // Como não tem sort no diário, a ordem de inserção é mantida pelo LinkedHashMap
+        // Ordenado por pontos (decrescente): A (200) vem antes de B (150)
         assertThat(ranking.entries().get(0).playerName()).isEqualTo("A");
         assertThat(ranking.entries().get(0).points()).isEqualTo(200); // Pegou a melhor
         assertThat(ranking.entries().get(1).playerName()).isEqualTo("B");
@@ -84,9 +84,9 @@ class MexilhaoRankingServiceTest {
 
     @Test
     void buildWeeklyRanking_somaPontosEDepthDosJogadores() {
-        MexilhaoEntry a1 = createEntry("A", 100, 1000, 50);
-        MexilhaoEntry a2 = createEntry("A", 200, 2000, 60);
-        MexilhaoEntry b = createEntry("B", 150, 1500, 55);
+        MexilhaoEntry a1 = createEntry("A", 100, 1000);
+        MexilhaoEntry a2 = createEntry("A", 200, 2000);
+        MexilhaoEntry b = createEntry("B", 150, 1500);
 
         when(repo.findRankingByPeriod(eq(1L), any(LocalDate.class), eq(hoje)))
                 .thenReturn(List.of(a1, a2, b));
@@ -108,8 +108,8 @@ class MexilhaoRankingServiceTest {
 
     @Test
     void buildMonthlyRanking_somaPontosEDepthDosJogadores() {
-        MexilhaoEntry a1 = createEntry("A", 100, 1000, 50);
-        MexilhaoEntry b1 = createEntry("B", 300, 3000, 80); // B vai ganhar o mensal
+        MexilhaoEntry a1 = createEntry("A", 100, 1000);
+        MexilhaoEntry b1 = createEntry("B", 300, 3000); // B vai ganhar o mensal
 
         when(repo.findRankingByPeriod(eq(1L), any(LocalDate.class), eq(hoje)))
                 .thenReturn(List.of(a1, b1));
