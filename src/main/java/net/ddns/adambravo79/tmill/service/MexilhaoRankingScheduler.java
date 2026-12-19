@@ -24,8 +24,8 @@ import net.ddns.adambravo79.tmill.telegram.handler.MexilhaoRankingFormatter;
 public class MexilhaoRankingScheduler {
 
     private static final ZoneId BRAZIL_ZONE = ZoneId.of(BotMessages.BRAZIL_ZONE);
-    private static final String TIPO_WEEKLY = "weekly";
-    private static final String TIPO_MONTHLY = "monthly";
+    private static final String TIPO_WEEKLY = "semanal";
+    private static final String TIPO_MONTHLY = "mensal";
 
     private final MexilhaoRankingService rankingService;
     private final MexilhaoRankingFormatter formatter;
