@@ -5,6 +5,17 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e o projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.14.2] — 2026-12-18
+
+### Fixed
+
+- **Painel Admin (Mexilhão)**: corrigido o bug em que o botão "Disparar Ranking" sempre enviava o ranking diário, ignorando a seleção de Semanal/Mensal. O `publishManual` agora aceita os valores `"semanal"` e `"mensal"` enviados pelo HTML.
+- **Regex do parser**: simplificada para evitar backtracking super-linear (Sonar S8786).
+
+### Changed
+
+- `publishWeekly()` e `publishMonthly()` agora usam `"semanal"` e `"mensal"` internamente, unificando os termos com o painel web.
+
 ## [2.14.1] — 2026-12-18
 
 ### Changed

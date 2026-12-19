@@ -733,7 +733,7 @@ Andre Nascimento
 
 ## 📋 Changelog resumido
 
-🆕 **v2.14.1 — Ajuste no Módulo Mexilhão** (2026-12-18)
+🆕 **v2.14.2 — Ajuste no Módulo Mexilhão** (2026-12-18)
 
 **Changed:**
 
