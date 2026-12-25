@@ -32,7 +32,7 @@ jobs:
 
       - name: Generate changelog
         id: changelog
-        uses: mikepenz/release-changelog-builder-action@caf70fe5e7808bd6832fcce188a29ac5a7dfca8e
+        uses: mikepenz/release-changelog-builder-action@995af372159111009eb99041b20e93449062b075
         with:
           configurationJson: |
             {
