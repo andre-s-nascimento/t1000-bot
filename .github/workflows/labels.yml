@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Sync labels
-        uses: crazy-max/ghaction-github-labeler@6304e418dffca3ee21df9051da9331e48f00c2fc
+        uses: crazy-max/ghaction-github-labeler@136087997fd7f9d32af85d5d96983d51c159cd74
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           yaml-file: .github/labels.yml

@@ -32,7 +32,7 @@ jobs:
 
       - name: Generate changelog
         id: changelog
-        uses: mikepenz/release-changelog-builder-action@caf70fe5e7808bd6832fcce188a29ac5a7dfca8e
+        uses: mikepenz/release-changelog-builder-action@bccacd25552e87e86950af7181b5d0b3f5f16952
         with:
           configurationJson: |
             {
@@ -44,7 +44,7 @@ jobs:
             }
 
       - name: Criar Release no GitHub
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5
         with:
           tag_name: ${{ steps.vars.outputs.tag }}
           name: Release ${{ steps.vars.outputs.tag }}
