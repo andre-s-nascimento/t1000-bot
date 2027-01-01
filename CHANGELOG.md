@@ -14,6 +14,8 @@ e o projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - **CI/SonarCloud**: análise com as classes compiladas e o relatório JaCoCo da mesma execução; aguarda o Quality Gate sem reduzir os critérios de cobertura.
 - **Cobertura JavaScript no SonarCloud**: exportação e transferência do relatório LCOV dos testes da automação; arquivos `*.test.cjs` classificados como testes, não código de produção.
 - **Análise do CI**: permissões limitadas por job e reutilização dos relatórios baixados, sem executar novamente os testes Java no job do SonarCloud.
+- **Dependências Gradle**: lockfile gerado pelo Gradle para fixar as versões resolvidas e tornar os builds reproduzíveis.
+- **Escopo do SonarCloud**: excluídos arquivos binários de imagem, fontes e JAR; configuração consolidada para evitar sobrescrita das exclusões.
 
 ### Changed
 

@@ -98,6 +98,11 @@ O PR de sincronização continua funcionando.
   são relaxados.
 - As permissões do CI são definidas por job: o build lê o conteúdo; a análise também
   pode consultar os PRs.
+- As dependências Gradle são fixadas em `gradle.lockfile`. Ao alterar dependências,
+  execute `./gradlew dependencies --write-locks`, valide o build e inclua o lockfile
+  atualizado no mesmo commit. O CI usa as versões travadas, sem regravar o arquivo.
+- Imagens JPG, fontes WOFF/WOFF2 e JARs não entram como código-fonte no SonarCloud.
+  Java, JavaScript, workflows e demais fontes de texto continuam no escopo.
 - Em PRs de forks e do Dependabot, o build continua rodando, mas a análise com
   `SONAR_TOKEN` é ignorada, pois esses eventos não recebem esse segredo.
 - Execuções antigas do CI da mesma branch/PR são canceladas. Publicações e atualizações

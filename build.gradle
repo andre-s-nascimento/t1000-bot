@@ -125,6 +125,10 @@ configurations.all {
     }
 }
 
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 // ============================================================================
 // SPOTLESS
 // ============================================================================
@@ -145,26 +149,6 @@ spotless {
         importOrder('java', 'javax', 'org', 'com', '')
         trimTrailingWhitespace()
         endWithNewline()
-    }
-}
-
-// ============================================================================
-// SONARQUBE
-// ============================================================================
-sonar {
-    properties {
-        property 'sonar.projectKey', 'andre-s-nascimento_t1000-bot'
-        property 'sonar.organization', 'andre-s-nascimento'
-        property 'sonar.host.url', 'https://sonarcloud.io'
-        property 'sonar.coverage.jacoco.xmlReportPaths',
-                layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.xml')
-                        .get().asFile.absolutePath
-        property 'sonar.exclusions', '**/build/**,**/src/test/**'
-        property 'sonar.sources', '.'
-        property 'sonar.tests', '.'
-        property 'sonar.test.inclusions', 'src/test/**,.github/scripts/**/*.test.cjs'
-        property 'sonar.javascript.lcov.reportPaths', 'build/reports/automation/lcov.info'
-        property 'sonar.java.source', '21'
     }
 }
 
@@ -339,7 +323,18 @@ sonar {
                 '**/telegram/core/TelegramFacade.java'
         ].join(',')
 
-        property 'sonar.exclusions', '**/build/**,**/src/test/**'
+        property 'sonar.exclusions', [
+                '**/build/**',
+                '**/src/test/**',
+                '**/*.jpg',
+                '**/*.woff',
+                '**/*.woff2',
+                '**/*.jar'
+        ].join(',')
+        property 'sonar.sources', '.'
+        property 'sonar.tests', '.'
+        property 'sonar.test.inclusions', 'src/test/**,.github/scripts/**/*.test.cjs'
+        property 'sonar.javascript.lcov.reportPaths', 'build/reports/automation/lcov.info'
         property 'sonar.java.source', '21'
     }
 }
