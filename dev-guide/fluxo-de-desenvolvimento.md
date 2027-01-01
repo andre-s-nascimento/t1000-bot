@@ -1,205 +1,141 @@
-# 🔁 Fluxo de Desenvolvimento e Releases
+# Fluxo de desenvolvimento e publicação
 
-Este documento descreve o fluxo de trabalho para desenvolvimento de novas funcionalidades (`feature`) e correções urgentes (`hotfix`), utilizando branches protegidas (`develop` e `main`) e automação via GitHub Actions.
+`develop` é a integração e `main` é produção. Ambas recebem alterações por PR, com revisão
+e CI. As Actions não aprovam nem fazem merge automaticamente.
 
----
+## Uma fonte para os textos
 
-## 📋 Pré‑requisitos
+Antes de enviar uma release ou hotfix:
 
-- **Branches protegidas**: `develop` (desenvolvimento) e `main` (produção). Nenhum push direto é permitido; todas as alterações devem ser feitas via **Pull Requests (PRs)**.
-- **GitHub Actions configuradas**:
-  - `release-pr.yml`: cria PR de `release/*` → `main`
-  - `hotfix-pr.yml`: cria PR de `hotfix/*` → `main`
-  - `tag-on-merge.yml`: cria tag automaticamente após merge na `main`
-  - `sync-develop.yml` (opcional): cria PR de `main` → `develop` para sincronização
-- **Workflow de Release existente** (acionado por tags `v*`) – gera changelog e publica release no GitHub.
-- **Segredo `GH_PAT`**: Personal Access Token com escopos `repo`, `workflow` (e `write:org` se aplicável) configurado no repositório.
+1. Atualize `version = 'X.Y.Z'` em `build.gradle`.
+2. Escreva as mudanças em `CHANGELOG.md`, sob `## [X.Y.Z] — AAAA-MM-DD`.
+3. Use subtítulos como `### Added`, `### Changed`, `### Fixed` e `### Tests`, com listas.
+4. Atualize a versão e os exemplos da documentação afetada.
 
----
+As Actions usam **essa seção**, não a seção `Unreleased` nem o histórico inteiro, para os
+textos dos PRs e da Release. Versão ausente, seção vazia ou branch de release incompatível
+fazem o processo falhar com uma mensagem explícita.
 
-## 1. 🚀 Desenvolvimento de Feature
+Nos PRs, somente o conteúdo entre os marcadores abaixo é atualizado a cada push:
 
-```mermaid
-graph LR
-    A[develop] --> B[feat/nova-funcionalidade]
-    B -->|PR| A
-    A --> C[release/vX.Y.Z]
-    C -->|push| D[GitHub Actions]
-    D --> E["PR para main"]
-    E -->|merge manual| F[main]
-    F -->|automático| G["cria tag vX.Y.Z"]
-    G --> H[Release gerada]
-    F -->|automático| I["PR main → develop (sync)"]
+```markdown
+<!-- t1000:changelog:start -->
+
+Notas geradas do changelog.
+<!-- t1000:changelog:end -->
 ```
 
-```text
-Feature (normal)
-----------------
-develop → feat/nova-funcionalidade → PR → develop → release/vX.Y.Z → push
-              ↓ (push da release)
-         GitHub Actions cria PR para main
-              ↓ (merge manual)
-         main → tag vX.Y.Z → release → PR main → develop (sync)
-```
+Edite o título, a descrição, os passos de teste e o checklist **fora desse bloco**.
+Esses textos e as marcações do checklist são preservados. Para alterar o texto automático,
+edite o changelog e faça outro push. PRs anteriores à automação recebem o bloco sem perder
+o conteúdo existente.
 
-### Passos detalhados
-
-1. **Criar branch de feature** a partir da `develop`:
-
-   ```bash
-   git checkout develop
-   git pull origin develop
-   git checkout -b feat/nome-da-feature
-   ```
-
-2. **Desenvolver e commitar** (use `npm run commit` para padronização):
-
-   ```bash
-   npm run commit
-   ```
-
-3. **Enviar branch e abrir PR** para `develop` (manualmente no GitHub).  
-   Após aprovação, fazer o merge.
-
-4. **Quando a `develop` estiver pronta para lançar**, criar uma **branch de release**:
-
-   ```bash
-   git checkout develop
-   git checkout -b release/vX.Y.Z      # Ex: release/v1.2.0
-   ./bump-version.sh patch             # opcional, mas recomendado
-   git push origin release/vX.Y.Z
-   ```
-
-5. O **GitHub Actions** criará automaticamente um PR de `release/vX.Y.Z` → `main`.
-   - Revise o PR, verifique as alterações e faça o **merge manual** (exige aprovação).
-
-6. **Após o merge** na `main`, o workflow `tag-on-merge.yml` criará a tag `vX.Y.Z`.
-   - A tag dispara o workflow `Release`, que gera a **Release no GitHub** com changelog automático.
-   - (Opcional) O workflow `sync-develop.yml` criará um PR de `main` → `develop` para manter as branches sincronizadas.
-
-7. **Atualize sua `develop` local** (após o merge do PR de sync ou manualmente):
-
-   ```bash
-   git checkout develop
-   git pull origin develop
-   ```
-
----
-
-## 2. 🧯 Hotfix (Correção Urgente)
-
-```mermaid
-graph LR
-    A[main] --> B[hotfix/descricao]
-    B -->|push| C["GitHub Actions cria PR para main"]
-    C -->|merge manual| A
-    A -->|automático| D["cria tag vX.Y.Z"]
-    D --> E[Release gerada]
-    A -->|automático| F["PR main → develop (sync)"]
-```
-
----
-
-```text
-Hotfix
-------
-main → hotfix/descricao → push → GitHub Actions cria PR para main
-              ↓ (merge manual)
-         main → tag vX.Y.Z → release → PR main → develop (sync)
-```
-
-### Passos detalhados
-
-1. **Criar branch de hotfix** a partir da `main`:
-
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout -b hotfix/descricao-do-problema
-   ```
-
-   - Se desejar incrementar a versão automaticamente, use `hotfix/vX.Y.Z` (ex.: `hotfix/v1.2.4`).
-
-2. **Implementar a correção** e commitar:
-
-   ```bash
-   npm run commit
-   ```
-
-3. **Enviar branch**:
-
-   ```bash
-   git push origin hotfix/descricao-do-problema
-   ```
-
-4. O **GitHub Actions** criará um PR de `hotfix/*` → `main`.
-   - Revise e faça o **merge manual** (exige aprovação).
-
-5. **Após o merge** na `main`, o workflow `tag-on-merge.yml` detectará a versão (se presente no nome da branch ou no commit) e criará a tag `vX.Y.Z`.
-   - A Release será gerada automaticamente.
-   - Um PR de `main` → `develop` será criado para sincronização (se ativado).
-
-6. **Sincronize a `develop`** (se necessário):
-
-   ```bash
-   git checkout develop
-   git merge main      # ou faça merge via PR automático
-   ```
-
----
-
-## ⚙️ Configuração dos Workflows (resumo)
-
-Os arquivos YAML estão em `.github/workflows/` e podem ser ajustados conforme necessidade. Os principais são:
-
-| Workflow           | Gatilho             | Ação                              |
-| ------------------ | ------------------- | --------------------------------- |
-| `release-pr.yml`   | push em `release/*` | Cria PR para `main`               |
-| `hotfix-pr.yml`    | push em `hotfix/*`  | Cria PR para `main`               |
-| `tag-on-merge.yml` | push em `main`      | Cria tag a partir do merge commit |
-| `sync-develop.yml` | push em `main`      | Cria PR de `main` → `develop`     |
-
-> **Nota:** Para que os workflows funcionem, o segredo `GH_PAT` deve estar configurado no repositório (Settings → Secrets and variables → Actions).
-
----
-
-## 📌 Boas Práticas
-
-- **Nunca faça push direto** para `develop` ou `main` – use sempre Pull Requests.
-- **Commits padronizados** com `npm run commit` para manter o histórico limpo e o `commitlint` feliz.
-- **Revise os PRs** antes de fazer o merge – as branches são protegidas e exigem aprovação.
-- **Teste localmente** antes de criar uma branch de release ou hotfix.
-- **Mantenha a `develop` sincronizada** com a `main` após cada release (os workflows podem ajudar, mas verifique).
-
----
-
-## 🔁 Fluxo Simplificado (comandos do dia a dia)
-
-### Desenvolvimento normal
+## Feature
 
 ```bash
-git checkout develop
-git checkout -b feat/minha-feature
-# desenvolva e commit
-git push origin feat/minha-feature
-# abrir PR no GitHub (feat → develop)
-# após merge, criar release:
-git checkout develop
-git checkout -b release/v1.2.0
-git push origin release/v1.2.0
-# aguardar PR automático e fazer merge manual
+git switch develop
+git pull --ff-only origin develop
+git switch -c feature/minha-feature
+# implemente, teste e faça commit
+git push -u origin feature/minha-feature
 ```
 
-### Hotfix
+Abra um PR para `develop`. Após a integração das features, prepare a versão e o changelog
+na `develop` e envie a branch de release:
 
 ```bash
-git checkout main
-git checkout -b hotfix/v1.2.1
-# corrija e commit
-git push origin hotfix/v1.2.1
-# aguardar PR automático e fazer merge manual
+git switch develop
+git pull --ff-only origin develop
+git switch -c release/vX.Y.Z
+git push -u origin release/vX.Y.Z
 ```
 
----
+A Action abre ou atualiza o PR `release/vX.Y.Z` → `main`, com label `release` e as notas
+do changelog. A versão da branch deve ser igual à do build. Referências locais como
+`Closes #123` são coletadas dos PRs mergeados nos commits da release, inclusive das
+features integradas pela `develop`; referências a outros repositórios não são convertidas.
 
-Com esse fluxo, você mantém a qualidade do código, rastreabilidade e automação sem perder o controle sobre as aprovações. 🚀
+## Hotfix
+
+```bash
+git switch main
+git pull --ff-only origin main
+git switch -c hotfix/descricao
+# corrija, incremente a versão patch e atualize o changelog
+# teste e faça commit
+git push -u origin hotfix/descricao
+```
+
+A Action abre ou atualiza o PR `hotfix/descricao` → `main`, com label `hotfix`.
+O nome da branch **não precisa conter a versão**. Para publicar uma nova imagem e Release,
+é necessário incrementar a versão do build, por exemplo `2.15.0` → `2.15.1`.
+
+## Depois do merge na main
+
+1. **Tag:** um push em `main` compara a versão do build com a do commit anterior.
+   Se mudou, valida o changelog e cria `vX.Y.Z` no commit integrado. Funciona com merge
+   tradicional, squash ou rebase; não depende do título do PR. Tags existentes nunca
+   são movidas.
+2. **Release:** o push da tag publica as notas da seção correspondente do changelog
+   **daquela tag**. Uma reexecução atualiza o bloco automático da Release existente,
+   preservando textos manuais fora dele.
+3. **Docker:** o mesmo push da tag publica a imagem de produção. O merge do PR não
+   dispara uma segunda publicação. A versão da tag deve coincidir com a do build.
+4. **Sincronização:** o push em `main` abre ou atualiza um PR `main` → `develop`
+   somente se houver commits a integrar. Revise e faça o merge manualmente.
+
+Um merge sem mudança de versão não cria tag, Release ou imagem automaticamente.
+O PR de sincronização continua funcionando.
+
+## CI e cobertura
+
+- O CI testa a automação com `node:test`, verifica a formatação Java e executa
+  `./gradlew clean build`, incluindo testes, empacotamento e cobertura mínima local.
+- A análise SonarCloud recebe **as classes compiladas e o XML JaCoCo da mesma execução**,
+  e aguarda o Quality Gate. Seus limites não são relaxados.
+- Em PRs de forks e do Dependabot, o build continua rodando, mas a análise com
+  `SONAR_TOKEN` é ignorada, pois esses eventos não recebem esse segredo.
+- Execuções antigas do CI da mesma branch/PR são canceladas. Publicações e atualizações
+  de PR são serializadas para evitar disputas.
+
+Validação local:
+
+```bash
+node --test .github/scripts/release-automation.test.cjs
+./gradlew build
+# se actionlint estiver instalado:
+actionlint
+```
+
+Os testes da automação simulam a API do GitHub: não criam PRs, tags, Releases nem imagens.
+
+## Configuração e reexecução
+
+| Workflow                | Automático                           | Reexecução manual                                   |
+| ----------------------- | ------------------------------------ | --------------------------------------------------- |
+| `release-pr.yml`        | push em `release/**`                 | selecione a branch de release em **Run workflow**   |
+| `hotfix-pr.yml`         | push em `hotfix/**`                  | selecione a branch de hotfix                        |
+| `tag-on-merge.yml`      | push em `main` com mudança de versão | selecione `main` para recuperar uma tag ausente     |
+| `release.yml`           | push de tag `v*`                     | informe uma tag existente; lê os arquivos dela      |
+| `docker-build-push.yml` | push de tag `v*`                     | informe `main` ou uma tag existente para republicar |
+| `sync-develop.yml`      | push em `main`                       | selecione `main`; não precisa de PR de origem       |
+
+O botão **Run workflow** só aparece quando o workflow com `workflow_dispatch` já estiver
+na branch padrão do repositório.
+
+Configure em **Settings → Secrets and variables → Actions**:
+
+- `GH_PAT`: token de uma conta autorizada com acesso ao repositório, permissão para
+  conteúdo, PRs e issues/labels. Tokens clássicos privados usam o escopo `repo`;
+  `workflow` é necessário se o token também for usado para alterar workflows.
+- `SONAR_TOKEN`: token do projeto SonarCloud.
+- `DOCKER_USERNAME` e `DOCKER_TOKEN`: credenciais de publicação no Docker Hub.
+
+As Actions que criam PRs e tags exigem `GH_PAT`, em vez de usar silenciosamente
+`GITHUB_TOKEN`: eventos gerados pelo `GITHUB_TOKEN` normalmente **não acionam novos
+workflows**, o que impediria o CI dos PRs e as publicações da tag. A Action de Release
+pode usar `GITHUB_TOKEN`, pois não precisa encadear outros workflows.
+
+Em caso de falha, confira o log e use **Re-run failed jobs** após corrigir a causa.
+Falhas de permissão não são tratadas como “já existe”. Para textos incorretos, ajuste
+o changelog na branch; para recuperar uma Release antiga, execute manualmente com sua tag.

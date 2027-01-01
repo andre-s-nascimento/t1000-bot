@@ -117,6 +117,62 @@ class OscarHandlerTest {
     }
 
     @Test
+    void continuarRetomaAPrimeiraCategoriaPendente() {
+        banco.put("filme", "Filme A");
+        conversar(Chat.Type.Private);
+
+        clicar(botao("▶️ Continuar preenchendo"));
+
+        verify(facade)
+                .enviarComBotoesHtml(eq(USER_ID), contains("<b>Melhor Direção</b> (2/2)"), any());
+        clicar(botao("B"));
+        assertThat(banco).containsEntry("filme", "Filme A").containsEntry("direcao", "Dir B");
+    }
+
+    @Test
+    void resumoPermiteVoltarAoMenuParaAlterar() {
+        banco.put("filme", "Filme A");
+        conversar(Chat.Type.Private);
+        clicar(botao("📋 Ver resumo"));
+
+        clicar(botao("✏️ Alterar palpite"));
+
+        assertThat(ultimoTeclado())
+                .extracting(InlineKeyboardButton::text)
+                .contains("✏️ Melhor Filme", "▫️ Melhor Direção", "▶️ Continuar preenchendo");
+        verify(repository, never()).save(anyLong(), any(), anyInt(), anyString(), anyString());
+    }
+
+    @Test
+    void botaoDeCategoriaRemovidaPedeParaReiniciarSemGravar() throws Exception {
+        banco.put("filme", "Filme A");
+        conversar(Chat.Type.Private);
+        InlineKeyboardButton antigo = botao("✏️ Melhor Filme");
+        service.salvar(
+                JSON.replace("\"id\": \"filme\"", "\"id\": \"outro\"")
+                        .getBytes(StandardCharsets.UTF_8));
+
+        clicar(antigo);
+
+        verify(repository, never()).save(anyLong(), any(), anyInt(), anyString(), anyString());
+        verify(facade).enviarMensagem(eq(USER_ID), contains("A lista de indicados mudou"));
+        verify(facade).answerCallbackQuery("cb", "Lista atualizada", false);
+    }
+
+    @Test
+    void botaoDeIndicadoRemovidoPedeParaReiniciarSemGravar() throws Exception {
+        conversar(Chat.Type.Private);
+        InlineKeyboardButton antigo = botao("A");
+        service.salvar(JSON.replace("Filme A", "Filme Novo").getBytes(StandardCharsets.UTF_8));
+
+        clicar(antigo);
+
+        verify(repository, never()).save(anyLong(), any(), anyInt(), anyString(), anyString());
+        verify(facade).enviarMensagem(eq(USER_ID), contains("A lista de indicados mudou"));
+        verify(facade).answerCallbackQuery("cb", "Lista atualizada", false);
+    }
+
+    @Test
     void depoisDoPrazoNaoGravaMaisNemPorBotaoAntigo() {
         conversar(Chat.Type.Private);
         InlineKeyboardButton antigo = botao("A");

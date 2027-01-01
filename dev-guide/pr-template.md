@@ -1,5 +1,9 @@
 # Template de PR
 
+Para PRs manuais, use o modelo abaixo. Nos PRs automáticos de release, hotfix e
+sincronização, as notas vêm do `CHANGELOG.md`: edite os textos manuais e o checklist fora
+do bloco `t1000:changelog`. Veja o [fluxo das Actions](fluxo-de-desenvolvimento.md).
+
 ## 🧾 Descrição
 
 Explique o que foi feito.

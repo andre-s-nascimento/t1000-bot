@@ -5,6 +5,23 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e o projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.15.1] — 2027-01-01
+
+### Fixed
+
+- **Actions de publicação**: tag baseada na versão do `build.gradle`, independente do título ou tipo de merge; uso do `GH_PAT` para acionar os workflows seguintes.
+- **Release e Docker**: publicação automática apenas pelo push da tag, evitando criação duplicada da Release e builds duplicados da imagem.
+- **CI/SonarCloud**: análise com as classes compiladas e o relatório JaCoCo da mesma execução; aguarda o Quality Gate sem reduzir os critérios de cobertura.
+
+### Changed
+
+- **PRs de release, hotfix e sincronização**: notas geradas pela seção da versão no `CHANGELOG.md`; atualizações limitadas ao bloco automático para preservar títulos, textos manuais e checklists.
+- **Automações**: reexecução manual, controle de concorrência, validação explícita de versão/changelog e testes locais sem acesso ao GitHub.
+
+### Tests
+
+- **Oscar**: retomada de categorias pendentes, retorno do resumo ao menu e rejeição de botões antigos após remoção de categoria ou indicado.
+
 ## [2.15.0] — 2027-01-01
 
 ### Added

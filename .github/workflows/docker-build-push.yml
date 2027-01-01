@@ -1,18 +1,22 @@
 name: Build and Push Docker Image
 
 on:
-  # Dispara quando um PR é MERGEADO na main
-  pull_request:
-    types: [closed]
-    branches: [main]
-
-  # Também dispara em push de tags v* (release)
   push:
     tags:
       - "v*"
 
   # Permite execução manual
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Referência para publicar novamente (main ou uma tag vX.Y.Z)"
+        required: true
+        default: "main"
+        type: string
+
+concurrency:
+  group: docker-publish
+  cancel-in-progress: false
 
 env:
   REGISTRY: docker.io
@@ -20,15 +24,6 @@ env:
 
 jobs:
   build-and-push:
-    # Só roda se:
-    #  - for PR mergeado na main, OU
-    #  - for push de tag, OU
-    #  - for execução manual
-    if: |
-      github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
-      || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
-
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -38,19 +33,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ inputs.ref == 'main' && 'refs/heads/main' || inputs.ref && format('refs/tags/{0}', inputs.ref) || github.ref }}
           fetch-depth: 0
 
       - name: Extract app version from build.gradle
         id: app
+        env:
+          SOURCE_REF: ${{ inputs.ref || github.ref_name }}
         run: |
           VERSION=$(grep -E "^version\s*=" build.gradle \
             | sed -E "s/^version\s*=\s*['\"]([^'\"]+)['\"].*/\1/" \
             | head -1)
           if [ -z "$VERSION" ]; then
-            echo "⚠️ Versão não encontrada, usando fallback"
-            VERSION="0.0.0"
+            echo "::error::Versão não encontrada em build.gradle."
+            exit 1
+          fi
+          if [[ "$SOURCE_REF" != "main" && "$SOURCE_REF" != "v${VERSION}" ]]; then
+            echo "::error::A referência deve ser main ou v${VERSION}, conforme build.gradle."
+            exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "short_commit=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "ref=$SOURCE_REF" >> "$GITHUB_OUTPUT"
           echo "📦 Versão do app: $VERSION"
 
       - name: Set up Docker Buildx
@@ -68,22 +73,21 @@ jobs:
         with:
           images: ${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || github.event_name == 'pull_request' }}
-            type=raw,value=v${{ steps.app.outputs.version }},enable=${{ steps.app.outputs.version != '0.0.0' }}
-            type=ref,event=tag
-            type=sha,format=short,prefix=
+            type=raw,value=latest
+            type=raw,value=v${{ steps.app.outputs.version }}
+            type=raw,value=${{ steps.app.outputs.short_commit }}
           labels: |
             org.opencontainers.image.title=t1000-bot
             org.opencontainers.image.description=Bot de transcrição e busca de filmes para Telegram
             org.opencontainers.image.url=https://github.com/andre-s-nascimento/t1000-bot
             org.opencontainers.image.source=https://github.com/andre-s-nascimento/t1000-bot
             org.opencontainers.image.version=v${{ steps.app.outputs.version }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ steps.app.outputs.commit }}
 
       - name: Generate build-info.properties
         env:
-          BUILD_BRANCH: ${{ github.ref_name }}
-          BUILD_COMMIT: ${{ github.sha }}
+          BUILD_BRANCH: ${{ steps.app.outputs.ref }}
+          BUILD_COMMIT: ${{ steps.app.outputs.commit }}
         run: |
           mkdir -p src/main/resources
           SHORT_COMMIT="${BUILD_COMMIT:0:7}"
@@ -113,19 +117,25 @@ jobs:
           sbom: false
 
       - name: Show final labels
+        env:
+          IMAGE_LABELS: ${{ steps.meta.outputs.labels }}
         run: |
           echo "🏷️ Labels aplicadas:"
-          echo "${{ steps.meta.outputs.labels }}"
+          printf '%s\n' "$IMAGE_LABELS"
 
       - name: Summary
+        env:
+          APP_VERSION: ${{ steps.app.outputs.version }}
+          BUILD_COMMIT: ${{ steps.app.outputs.commit }}
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           echo "✅ Imagem publicada com sucesso!" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "**Versão:** v${{ steps.app.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "**Commit:** \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Versão:** v${APP_VERSION}" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Commit:** \`${BUILD_COMMIT}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "**Plataforma:** linux/amd64" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "**Tags publicadas:**" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          echo "${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$IMAGE_TAGS" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"

@@ -5,6 +5,14 @@ on:
     branches: ["main", "develop"]
   pull_request:
 
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,11 +33,19 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Test release automation
+        run: node --test .github/scripts/release-automation.test.cjs
+
       - name: Check formatting
         run: ./gradlew spotlessCheck
 
       - name: Build & Test
-        run: ./gradlew clean test jacocoTestReport
+        run: ./gradlew clean build
 
       - name: Upload coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -37,17 +53,24 @@ jobs:
           name: coverage-report
           path: build/reports/jacoco/test/html
 
-      - name: Upload coverage to SonarCloud
+      - name: Upload analysis inputs to SonarCloud
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: jacoco-report
-          path: build/reports/jacoco/test/jacocoTestReport.xml
+          name: sonar-inputs
+          if-no-files-found: error
+          path: |
+            build/classes/
+            build/reports/jacoco/test/jacocoTestReport.xml
 
   sonarcloud:
     name: SonarCloud Analysis
     runs-on: ubuntu-latest
     needs: build
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main'
+      || (github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]')
 
     steps:
       - name: Checkout
@@ -62,11 +85,11 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Download JaCoCo report
+      - name: Download compiled classes and JaCoCo report
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: jacoco-report
-          path: build/reports/jacoco/test/
+          name: sonar-inputs
+          path: build/
 
       - name: Cache SonarCloud packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -85,4 +108,4 @@ jobs:
             -Dsonar.organization=andre-s-nascimento \
             -Dsonar.host.url=https://sonarcloud.io \
             -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml \
-            -Dsonar.qualitygate.wait=false
+            -Dsonar.qualitygate.wait=true

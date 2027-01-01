@@ -2,55 +2,37 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
-  workflow_dispatch: # 🆕 Permite disparo manual
+    tags: ["v*"]
+  workflow_dispatch:
     inputs:
       tag:
-        description: "Tag para criar a release (ex: v2.6.1)"
+        description: "Tag existente para publicar ou atualizar (ex: v2.15.1)"
         required: true
+        type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Checkout release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           fetch-depth: 0
-
-      - name: Determinar a tag
-        id: vars
-        run: |
-          # Se for workflow_dispatch, usa o input; senão, usa a tag do push
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
-          echo "Tag selecionada: $TAG"
-
-      - name: Generate changelog
-        id: changelog
-        uses: mikepenz/release-changelog-builder-action@bccacd25552e87e86950af7181b5d0b3f5f16952
-        with:
-          configurationJson: |
-            {
-              "categories": [
-                { "title": "🚀 Features", "labels": ["enhancement"] },
-                { "title": "🐛 Fixes", "labels": ["bug"] },
-                { "title": "🧹 Refactor", "labels": ["refactor"] }
-              ]
-            }
-
-      - name: Criar Release no GitHub
-        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5
-        with:
-          tag_name: ${{ steps.vars.outputs.tag }}
-          name: Release ${{ steps.vars.outputs.tag }}
-          body: ${{ steps.changelog.outputs.changelog }}
-          draft: false
-          prerelease: false
-          generate_release_notes: false
+          path: .release-source
+      - name: Publish release notes from the tagged changelog
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        with:
+          script: |
+            const automation = require('./.github/scripts/release-automation.cjs');
+            await automation.publishRelease({ github, context, core }, process.env.RELEASE_TAG, '.release-source');
