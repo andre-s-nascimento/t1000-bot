@@ -160,6 +160,10 @@ sonar {
                 layout.buildDirectory.file('reports/jacoco/test/jacocoTestReport.xml')
                         .get().asFile.absolutePath
         property 'sonar.exclusions', '**/build/**,**/src/test/**'
+        property 'sonar.sources', '.'
+        property 'sonar.tests', '.'
+        property 'sonar.test.inclusions', 'src/test/**,.github/scripts/**/*.test.cjs'
+        property 'sonar.javascript.lcov.reportPaths', 'build/reports/automation/lcov.info'
         property 'sonar.java.source', '21'
     }
 }

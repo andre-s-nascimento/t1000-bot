@@ -37,7 +37,7 @@ function managedBody(existing, notes) {
   if (
     start === -1 ||
     end < start ||
-    existing.indexOf(START, start + START.length) !== -1
+    existing.includes(START, start + START.length)
   ) {
     throw new Error(
       "Marcadores do changelog inválidos; corrija o corpo antes de atualizar.",
@@ -112,6 +112,23 @@ async function upsertPR(
   core.notice(`PR ${head} → ${base}: ${pr.html_url}`);
 }
 
+function addClosingIssues(prs, commitSha, issues, seen) {
+  for (const pr of prs) {
+    if (
+      !pr.merged_at ||
+      seen.has(pr.number) ||
+      pr.merge_commit_sha !== commitSha
+    )
+      continue;
+    seen.add(pr.number);
+    for (const match of (pr.body || "").matchAll(
+      /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#([1-9]\d*)\b/gi,
+    )) {
+      issues.add(Number(match[1]));
+    }
+  }
+}
+
 async function closingIssues(github, repo, head) {
   const issues = new Set();
   const seen = new Set();
@@ -131,20 +148,7 @@ async function closingIssues(github, repo, head) {
           per_page: 100,
         },
       );
-      for (const pr of prs) {
-        if (
-          !pr.merged_at ||
-          seen.has(pr.number) ||
-          pr.merge_commit_sha !== commit.sha
-        )
-          continue;
-        seen.add(pr.number);
-        for (const match of (pr.body || "").matchAll(
-          /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#([1-9]\d*)\b/gi,
-        )) {
-          issues.add(Number(match[1]));
-        }
-      }
+      addClosingIssues(prs, commit.sha, issues, seen);
     }
     if (data.commits.length < 100) break;
   }
