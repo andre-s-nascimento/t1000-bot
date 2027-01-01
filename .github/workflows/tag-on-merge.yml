@@ -2,80 +2,33 @@ name: Tag on Main Merge
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: tag-main
+  cancel-in-progress: false
+
 jobs:
   create-tag:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    if: startsWith(github.event.head_commit.message, 'Merge pull request')
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-          token: ${{ secrets.GH_PAT }}
-
-      - name: Extract version from merge commit message
-        id: vars
-        run: |
-          PR_TITLE=$(git log -1 --pretty=%s)
-          VERSION=$(echo "$PR_TITLE" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | sed 's/v//' || echo "")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "📦 Versão extraída do merge: $VERSION"
-
-      - name: Create tag via GitHub API
-        if: steps.vars.outputs.version != ''
-        # 🔒 SEGURANÇA: VERSION via env
+      - name: Validate automation token
         env:
-          VERSION: ${{ steps.vars.outputs.version }}
-        uses: actions/github-script@v9
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          test -n "$GH_TOKEN" || { echo "::error::Configure GH_PAT para que a tag dispare Release e Docker."; exit 1; }
+      - name: Create version tag when build version changes
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
+          github-token: ${{ secrets.GH_PAT }}
           script: |
-            const version = process.env.VERSION;
-            const tag = `v${version}`;
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-
-            console.log(`🔍 Verificando se tag ${tag} já existe...`);
-
-            try {
-              await github.rest.git.getRef({
-                owner,
-                repo,
-                ref: `tags/${tag}`
-              });
-              console.log(`✅ Tag ${tag} já existe. Nada a fazer.`);
-            } catch (error) {
-              if (error.status === 404) {
-                console.log(`🏷️ Criando tag ${tag} no commit ${context.sha.substring(0, 7)}...`);
-                await github.rest.git.createRef({
-                  owner,
-                  repo,
-                  ref: `refs/tags/${tag}`,
-                  sha: context.sha
-                });
-                console.log(`✅ Tag ${tag} criada com sucesso.`);
-              } else {
-                console.error(`❌ Erro ao verificar tag: ${error.message}`);
-                throw error;
-              }
-            }
-
-      # Dentro do tag-on-merge.yml, após criar a tag:
-      - name: Criar Release
-        if: steps.vars.outputs.version != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.vars.outputs.version }}
-        run: |
-          gh release create "v${VERSION}" \
-          --title "Release v${VERSION}" \
-          --generate-notes
-
-      - name: No version detected
-        if: steps.vars.outputs.version == ''
-        run: echo "⏭️ Nenhuma versão vX.Y.Z encontrada no merge — pulando criação de tag"
+            const automation = require('./.github/scripts/release-automation.cjs');
+            await automation.tagMain({ github, context, core });

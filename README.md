@@ -1,6 +1,6 @@
 # 🎬 T-1000 Bot
 
-> **Versão: v2.15.0** | Data: 2027-01-01
+> **Versão: v2.15.1** | Data: 2027-01-01
 >
 > _Evolução do T1000 Bot — de bot simples para plataforma de entretenimento inteligente, assíncrona e observável._
 
@@ -12,7 +12,7 @@ Bot para Telegram que **transcreve áudios** com IA (Whisper + refinamento OpenA
 ![Tests](https://img.shields.io/badge/tests-360%2B_passing-success)
 ![Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
-![Status](https://img.shields.io/badge/status-v2.15.0-blueviolet)
+![Status](https://img.shields.io/badge/status-v2.15.1-blueviolet)
 ![CI](https://github.com/andre-s-nascimento/t1000-bot/actions/workflows/ci.yml/badge.svg)
 
 ---
@@ -744,6 +744,13 @@ Andre Nascimento
 ---
 
 ## 📋 Changelog resumido
+
+🆕 **v2.15.1 — Automação de PRs e publicação** (2027-01-01)
+
+- Notas dos PRs e Releases a partir do changelog, preservando textos manuais dos PRs.
+- Tags pela versão do build; Release e Docker acionados uma única vez pela tag.
+- CI com Quality Gate e testes dos callbacks antigos e da retomada de palpites do Oscar.
+- [Fluxo e operação das Actions](./dev-guide/fluxo-de-desenvolvimento.md).
 
 🆕 **v2.15.0 — Palpites do Oscar** (2027-01-01)
 
