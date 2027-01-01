@@ -59,6 +59,7 @@ import net.ddns.adambravo79.tmill.service.DailyReleasesService;
 import net.ddns.adambravo79.tmill.service.EasterEggService;
 import net.ddns.adambravo79.tmill.service.MexilhaoRankingScheduler;
 import net.ddns.adambravo79.tmill.service.MigrationService;
+import net.ddns.adambravo79.tmill.service.OscarService;
 import net.ddns.adambravo79.tmill.service.PodcastPublisherService;
 import net.ddns.adambravo79.tmill.service.ReminderDispatcher;
 import net.ddns.adambravo79.tmill.service.SalaVipService;
@@ -128,6 +129,7 @@ public class AdminWebController {
     private static final String ERROR = "error";
     private static final String REDIRECT_ADMIN_WEB = "redirect:/admin-web";
     private static final String TORRENT = "torrent";
+    private static final String OSCAR = "oscar";
 
     // 🔧 FIX: Extração de literais duplicados exigida pelo Sonar (java:S1192)
     private static final String PROP_WORLDCUP_FILE = "worldcup.data.file";
@@ -170,6 +172,7 @@ public class AdminWebController {
     private final TorrentLaunchService torrentLaunchService;
     private final ReminderDispatcher reminderDispatcher;
     private final MexilhaoRankingScheduler mexilhaoRankingScheduler;
+    private final OscarService oscarService;
 
     // =========================================================================
     // @Value
@@ -1490,7 +1493,8 @@ public class AdminWebController {
      * grava em {@code ./data/config/} e recarrega o serviço correspondente.
      *
      * <p>Alvos suportados: {@code easter-eggs}, {@code auto-responses},
-     * {@code worldcup}, {@code salavip}, {@code salavip-config}.
+     * {@code worldcup}, {@code salavip}, {@code salavip-config}, {@code torrent},
+     * {@code oscar} (gravado como {@code oscar-<ano>.json}).
      *
      * <p>Os serviços precisam ler de {@code ./data/config/} (não do classpath)
      * para que o upload tenha efeito. Veja a nota de arquitetura abaixo.
@@ -1512,7 +1516,14 @@ public class AdminWebController {
 
         // ✅ CORREÇÃO PATH TRAVERSAL: Valida o alvo contra uma whitelist
         Set<String> alvosPermitidos =
-                Set.of(EASTER_EGGS, AUTO_RESPONSES, WORLDCUP, SALAVIP, SALAVIP_CONFIG, TORRENT);
+                Set.of(
+                        EASTER_EGGS,
+                        AUTO_RESPONSES,
+                        WORLDCUP,
+                        SALAVIP,
+                        SALAVIP_CONFIG,
+                        TORRENT,
+                        OSCAR);
         if (!alvosPermitidos.contains(target)) {
             log.warn("⚠️ Tentativa de upload para alvo inválido: {}", target);
             redirectAttrs.addFlashAttribute(ERROR, "❌ Alvo de upload inválido.");
@@ -1522,6 +1533,14 @@ public class AdminWebController {
         try {
             byte[] bytes = file.getBytes();
             objectMapper.readTree(bytes);
+
+            // O nome do arquivo do Oscar depende do ano contido no próprio JSON
+            if (OSCAR.equals(target)) {
+                int ano = oscarService.salvar(bytes);
+                redirectAttrs.addFlashAttribute(
+                        SUCCESS, "✅ Indicados do Oscar " + ano + " carregados.");
+                return REDIRECT_ADMIN_WEB;
+            }
 
             Path destino = resolverDestinoUpload(target);
             Files.createDirectories(destino.getParent());
@@ -1545,6 +1564,9 @@ public class AdminWebController {
         } catch (JacksonException e) {
             log.warn("JSON inválido recebido para '{}': {}", target, e.getOriginalMessage());
             redirectAttrs.addFlashAttribute(ERROR, "❌ JSON inválido: " + e.getOriginalMessage());
+        } catch (IllegalArgumentException e) {
+            log.warn("Conteúdo inválido no upload de '{}': {}", target, e.getMessage());
+            redirectAttrs.addFlashAttribute(ERROR, "❌ Arquivo inválido: " + e.getMessage());
         } catch (MaxUploadSizeExceededException e) {
             redirectAttrs.addFlashAttribute(
                     ERROR,
