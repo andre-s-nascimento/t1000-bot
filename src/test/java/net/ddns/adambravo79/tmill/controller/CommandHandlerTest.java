@@ -59,6 +59,7 @@ class CommandHandlerTest {
     @Mock private WorldCupHandler worldCupHandler;
     @Mock private TorrentHandler torrentHandler;
     @Mock private MexilhaoHandler mexilhaoHandler;
+    @Mock private net.ddns.adambravo79.tmill.telegram.handler.OscarHandler oscarHandler;
 
     @InjectMocks private CommandHandler commandHandler;
 
@@ -102,6 +103,18 @@ class CommandHandlerTest {
         verify(mexilhaoHandler).processarComando(mockUpdate);
         // Garante que outros handlers não foram chamados
         verify(movieHandler, never()).processarComando(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "t1000 registrar minhas apostas no oscar 2027",
+                "T-1000 meus palpites do oscar"
+            })
+    void deveRotearParaOscar(String comando) {
+        executeText(comando);
+
+        verify(oscarHandler).processarComando(mockUpdate);
     }
 
     @Test

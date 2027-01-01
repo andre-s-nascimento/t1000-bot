@@ -109,6 +109,7 @@ class AdminWebControllerTest {
     @Mock private TorrentLaunchService torrentLaunchService;
     @Mock private ReminderDispatcher reminderDispatcher;
     @Mock private MexilhaoRankingScheduler mexilhaoRankingScheduler;
+    @Mock private net.ddns.adambravo79.tmill.service.OscarService oscarService;
 
     private AdminWebController controller;
     private MockMvc mockMvc;
@@ -148,7 +149,8 @@ class AdminWebControllerTest {
                         salaVipConfigService,
                         torrentLaunchService,
                         reminderDispatcher,
-                        mexilhaoRankingScheduler);
+                        mexilhaoRankingScheduler,
+                        oscarService);
 
         ReflectionTestUtils.setField(controller, "worldcupEnabled", true);
         ReflectionTestUtils.setField(controller, "ownerId", 999L);

@@ -39,6 +39,7 @@ class CallbackHandlerTest {
     @Mock private MovieService movieService;
     @Mock private AudioHandler audioHandler;
     @Mock private TelegramFacade telegramFacade;
+    @Mock private net.ddns.adambravo79.tmill.telegram.handler.OscarHandler oscarHandler;
 
     @InjectMocks private CallbackHandler callbackHandler;
 

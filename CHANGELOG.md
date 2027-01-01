@@ -5,6 +5,15 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e o projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.15.0] — 2027-01-01
+
+### Added
+
+- **Palpites do Oscar**: comando `t1000 registrar minhas apostas no oscar <ano>` (chat privado) com perguntas por categoria, resumo, alteração de palpites e trava por data. Indicados enviados anualmente pelo painel admin (ver [guia do Oscar](dev-guide/oscar.md)).
+- **Botões por indicado**: de 2 a 26 opções (A–Z), organizadas em até cinco botões por linha.
+- **Resumo no grupo**: comando `t1000 meus palpites do oscar` ou botão "Compartilhar no grupo" no privado, inclusive com palpites incompletos ou encerrados. O botão publica nos grupos autorizados dos quais a pessoa é membro.
+- **Migration `V10__create_oscar_bets.sql`**: tabela `oscar_bets`.
+
 ## [2.14.2] — 2026-12-18
 
 ### Fixed

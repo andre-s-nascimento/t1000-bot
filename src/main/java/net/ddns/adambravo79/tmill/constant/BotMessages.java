@@ -182,6 +182,9 @@ public final class BotMessages {
             <code>t1000 jogos</code> — Jogos do dia.
             <code>t1000 resultados [ontem/hoje]</code> — Placar dos jogos.
 
+            🏆 <b>Oscar</b> (no privado)
+            <code>t1000 registrar minhas apostas no oscar 2027</code> — Registra, revisa e altera seus palpites.
+
             🎂 <b>Aniversários</b>
             <code>t1000 registrar aniversário DD/MM</code> — Anoto e te parabenizo no dia.
 
