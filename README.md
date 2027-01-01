@@ -1,6 +1,6 @@
 # 🎬 T-1000 Bot
 
-> **Versão atual: v2.14.1** | Branch: `main` | Último build: 2026-12-18
+> **Versão: v2.15.0** | Data: 2027-01-01
 >
 > _Evolução do T1000 Bot — de bot simples para plataforma de entretenimento inteligente, assíncrona e observável._
 
@@ -12,7 +12,7 @@ Bot para Telegram que **transcreve áudios** com IA (Whisper + refinamento OpenA
 ![Tests](https://img.shields.io/badge/tests-360%2B_passing-success)
 ![Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
-![Status](https://img.shields.io/badge/status-v2.14.1-blueviolet)
+![Status](https://img.shields.io/badge/status-v2.15.0-blueviolet)
 ![CI](https://github.com/andre-s-nascimento/t1000-bot/actions/workflows/ci.yml/badge.svg)
 
 ---
@@ -22,6 +22,7 @@ Bot para Telegram que **transcreve áudios** com IA (Whisper + refinamento OpenA
 O **T1000-Bot** é uma plataforma de entretenimento para Telegram que combina:
 
 - 🎥 Busca de filmes via API do TMDB (com desambiguação, elenco, streaming e easter eggs)
+- 🏆 Palpites anuais do Oscar por usuário, com registro privado e resumo compartilhável no grupo
 - 🍿 Consulta à Sala VIP do RapaduraCast (Letterboxd)
 - 🎬 Consulta a lançamentos Torrent do mês
 - 🎙️ Transcrição de áudio com IA via Groq (Whisper + refinamento Llama)
@@ -84,6 +85,17 @@ util/
 - Retorna pôster, sinopse, elenco, diretor, nota, onde assistir (streaming) e easter eggs.
 - Desambiguação automática quando há vários resultados (botões inline).
 - Cache de detalhes por ID via `CacheManager` programático (controlado pela flag `tmdb.cache.enabled`).
+
+### 🏆 Palpites do Oscar (v2.15.0+)
+
+- No privado: `t1000 registrar minhas apostas no oscar 2027` inicia ou retoma os palpites.
+- Perguntas por categoria, com botões A–Z (até cinco por linha), resumo e alteração de escolhas.
+- No grupo: `t1000 meus palpites do oscar 2027` mostra o resumo de quem pediu.
+- No privado, **Ver resumo → Compartilhar no grupo** publica nos grupos autorizados dos quais a pessoa é membro (`BOT_ALLOWED_CHATS`).
+- Indicados cadastrados anualmente por upload JSON no painel admin; `encerraEm` bloqueia novos palpites e alterações, mas não a consulta e o compartilhamento.
+- Sem ano no comando, usa `oscar.year` (padrão `2027`).
+
+📖 [Configuração, formato do JSON e operação](./dev-guide/oscar.md).
 
 ### 🍿 Sala VIP do RapaduraCast
 
@@ -732,6 +744,13 @@ Andre Nascimento
 ---
 
 ## 📋 Changelog resumido
+
+🆕 **v2.15.0 — Palpites do Oscar** (2027-01-01)
+
+- Registro anual de palpites no privado, com botões por indicado, resumo e alteração por categoria.
+- Consulta no grupo e compartilhamento do resumo pelo privado.
+- Upload de indicados pelo painel admin, encerramento por data e persistência pela migration `V10`.
+- [Guia do Oscar](./dev-guide/oscar.md) com configuração e exemplo fictício.
 
 🆕 **v2.14.2 — Ajuste no Módulo Mexilhão** (2026-12-18)
 

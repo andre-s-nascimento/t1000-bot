@@ -23,6 +23,7 @@ import net.ddns.adambravo79.tmill.telegram.handler.HelpCommandHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.IdeaHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.MexilhaoHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.MovieHandler;
+import net.ddns.adambravo79.tmill.telegram.handler.OscarHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.SalaVipHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.TorrentHandler;
 import net.ddns.adambravo79.tmill.telegram.handler.WorldCupHandler;
@@ -71,6 +72,7 @@ public class CommandHandler {
     private final WorldCupHandler worldCupHandler;
     private final TorrentHandler torrentHandler;
     private final MexilhaoHandler mexilhaoHandler;
+    private final OscarHandler oscarHandler;
 
     // =========================================================================
     // PONTO DE ENTRADA
@@ -199,6 +201,12 @@ public class CommandHandler {
                 || normalized.startsWith(MexilhaoHandler.PREFIXO_SEMANAL)
                 || normalized.startsWith(MexilhaoHandler.PREFIXO_MENSAL)) {
             mexilhaoHandler.processarComando(update);
+            return true;
+        }
+
+        // Oscar
+        if (OscarHandler.isComando(normalized)) {
+            oscarHandler.processarComando(update);
             return true;
         }
 

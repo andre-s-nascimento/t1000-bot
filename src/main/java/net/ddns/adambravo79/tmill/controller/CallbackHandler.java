@@ -17,6 +17,7 @@ import net.ddns.adambravo79.tmill.model.MovieOrchestrationResponse;
 import net.ddns.adambravo79.tmill.model.MovieRecord;
 import net.ddns.adambravo79.tmill.service.MovieService;
 import net.ddns.adambravo79.tmill.telegram.core.TelegramFacade;
+import net.ddns.adambravo79.tmill.telegram.handler.OscarHandler;
 
 @Slf4j
 @Component
@@ -26,6 +27,7 @@ public class CallbackHandler {
     private final MovieService movieService;
     private final AudioHandler audioHandler;
     private final TelegramFacade telegramFacade;
+    private final OscarHandler oscarHandler;
 
     public void handleCallbackUpdate(Update update) {
         CallbackQuery callback = update.callbackQuery();
@@ -58,6 +60,11 @@ public class CallbackHandler {
 
         if (data.startsWith("trans_bruto|") || data.startsWith("trans_refinado|")) {
             audioHandler.handleTranscriptionCallback(callback, data);
+            return;
+        }
+
+        if (data.startsWith(OscarHandler.CALLBACK_PREFIX)) {
+            oscarHandler.handleCallback(callback, chatId, msg.messageId());
             return;
         }
 

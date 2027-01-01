@@ -3,7 +3,7 @@
 Documentação dos arquivos JSON externos usados pelo T-Mill Bot. Cada arquivo é carregado por
 um `ConfigService` dedicado, com suporte a **reload em runtime** e **fallback seguro**.
 
-> **Última atualização:** v2.7.1 (2026-11-05)
+> **Última atualização:** v2.15.0 (2027-01-01)
 >
 > **Nota:** a v2.7.1 **não alterou o schema de nenhum arquivo de configuração**. A refatoração
 > foi arquitetural (handlers de comando), sem mudanças nos JSONs.
@@ -22,6 +22,7 @@ um `ConfigService` dedicado, com suporte a **reload em runtime** e **fallback se
   - [worldcup-teams.json](#worldcup-teamsjson)
   - [tmdb-aliases.json](#tmdb-aliasesjson)
   - [feature-flags.json](#feature-flagsjson)
+  - [oscar-&lt;ano&gt;.json](#indicados-do-oscar)
   - [prompts/](#prompts)
 - [Como adicionar um novo arquivo de configuração](#como-adicionar-um-novo-arquivo-de-configuração)
 - [Reload em runtime](#reload-em-runtime)
@@ -68,6 +69,18 @@ serem "corrigidas" para o último dia do mês.
 ### Testes
 
 Cobertura completa em `src/test/java/.../util/DateParserUtilsTest.java` (~60 testes).
+
+## Indicados do Oscar
+
+Desde a v2.15.0, `oscar-<ano>.json` define as categorias, os indicados e o encerramento
+dos palpites de cada edição. O `OscarService` lê o arquivo a cada interação; o upload
+no painel admin usa o alvo **Oscar** e valida o conteúdo antes de gravar.
+
+- Diretório padrão de leitura e gravação: `./data/config` (`oscar.config.dir`).
+- Edição padrão dos comandos sem ano: `2027` (`oscar.year`).
+- Os palpites ficam no PostgreSQL, não no JSON.
+
+Veja o [guia do Oscar](oscar.md) para o schema, exemplos e instruções de implantação.
 
 ## `reminders.json`
 

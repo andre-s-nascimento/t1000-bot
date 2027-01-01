@@ -39,6 +39,7 @@ você precisa no momento:
 | [Feature Flags](feature-flags.md)                       | Sistema de flags runtime, catálogo, como adicionar e usar                                        | ✅     |
 | [Arquivos de Configuração](config-files.md)             | Todos os JSONs de configuração (audio, groq, refinement, admin, worldcup, tmdb-aliases, prompts) | ✅     |
 | [Sala VIP](salavip.md)                                  | Arquitetura do loader de JSON, sincronização, handler do Telegram e configuração de cron         | ✅     |
+| [Palpites do Oscar](oscar.md)                           | Cadastro anual dos indicados, conversa privada, resumo no grupo e encerramento dos palpites      | ✅     |
 | [Auto-Responses](auto-responses.md)                     | Como funcionam as respostas automáticas (triggers, time-range, sorteio)                          | ✅     |
 | [Logging](logging.md)                                   | Estratégia de logs, sanitização, formato                                                         | ✅     |
 | [Observabilidade](observabilidade.md)                   | Prometheus, Grafana, Kibana                                                                      | ✅     |
