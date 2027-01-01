@@ -21,6 +21,7 @@ e o projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ### Tests
 
 - **Oscar**: retomada de categorias pendentes, retorno do resumo ao menu e rejeição de botões antigos após remoção de categoria ou indicado.
+- **BuildInfoService**: testes determinísticos de arquivo presente, ausente e erro de leitura, sem depender de metadados locais ignorados pelo Git.
 
 ## [2.15.0] — 2027-01-01
 
