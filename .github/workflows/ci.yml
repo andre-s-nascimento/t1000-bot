@@ -5,9 +5,7 @@ on:
     branches: ["main", "develop"]
   pull_request:
 
-permissions:
-  contents: read
-  pull-requests: read
+permissions: {}
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -16,6 +14,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout
@@ -38,14 +38,23 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Test release automation
-        run: node --test .github/scripts/release-automation.test.cjs
-
       - name: Check formatting
         run: ./gradlew spotlessCheck
 
       - name: Build & Test
         run: ./gradlew clean build
+
+      - name: Test release automation with LCOV coverage
+        run: |
+          mkdir -p build/reports/automation
+          node --experimental-test-coverage \
+            --test-coverage-include='.github/scripts/release-automation.cjs' \
+            --test-reporter=spec \
+            --test-reporter-destination=stdout \
+            --test-reporter=lcov \
+            --test-reporter-destination=build/reports/automation/lcov.info \
+            --test .github/scripts/release-automation.test.cjs
+          test -s build/reports/automation/lcov.info
 
       - name: Upload coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -61,10 +70,14 @@ jobs:
           path: |
             build/classes/
             build/reports/jacoco/test/jacocoTestReport.xml
+            build/reports/automation/lcov.info
 
   sonarcloud:
     name: SonarCloud Analysis
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     needs: build
     if: >-
       github.ref == 'refs/heads/main'
@@ -85,7 +98,7 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Download compiled classes and JaCoCo report
+      - name: Download compiled classes and coverage reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: sonar-inputs
@@ -103,7 +116,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          ./gradlew sonar \
+          ./gradlew sonar -x test -x jacocoTestReport \
             -Dsonar.projectKey=andre-s-nascimento_t1000-bot \
             -Dsonar.organization=andre-s-nascimento \
             -Dsonar.host.url=https://sonarcloud.io \

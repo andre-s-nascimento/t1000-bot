@@ -12,11 +12,16 @@ e o projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - **Actions de publicação**: tag baseada na versão do `build.gradle`, independente do título ou tipo de merge; uso do `GH_PAT` para acionar os workflows seguintes.
 - **Release e Docker**: publicação automática apenas pelo push da tag, evitando criação duplicada da Release e builds duplicados da imagem.
 - **CI/SonarCloud**: análise com as classes compiladas e o relatório JaCoCo da mesma execução; aguarda o Quality Gate sem reduzir os critérios de cobertura.
+- **Cobertura JavaScript no SonarCloud**: exportação e transferência do relatório LCOV dos testes da automação; arquivos `*.test.cjs` classificados como testes, não código de produção.
+- **Análise do CI**: permissões limitadas por job e reutilização dos relatórios baixados, sem executar novamente os testes Java no job do SonarCloud.
+- **Dependências Gradle**: lockfile gerado pelo Gradle para fixar as versões resolvidas e tornar os builds reproduzíveis.
+- **Escopo do SonarCloud**: excluídos arquivos binários de imagem, fontes e JAR; configuração consolidada para evitar sobrescrita das exclusões.
 
 ### Changed
 
 - **PRs de release, hotfix e sincronização**: notas geradas pela seção da versão no `CHANGELOG.md`; atualizações limitadas ao bloco automático para preservar títulos, textos manuais e checklists.
 - **Automações**: reexecução manual, controle de concorrência, validação explícita de versão/changelog e testes locais sem acesso ao GitHub.
+- **Script de automação**: simplificação da coleta de issues para reduzir a complexidade cognitiva e uso de `includes` nas verificações de existência de marcadores.
 
 ### Tests
 
