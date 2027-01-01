@@ -182,41 +182,57 @@ public class OscarHandler extends AbstractCommandHandler {
             return "Palpites encerrados";
         }
 
-        switch (acao) {
+        return switch (acao) {
             case CONTINUAR -> {
                 perguntarProximaOuFinalizar(chatId, edicao, palpites);
+                yield "";
+            }
+            case ABRIR_CATEGORIA -> abrirCategoria(chatId, edicao, palpites, hash);
+            case VOTAR_NA_SEQUENCIA, ALTERAR_VOTO ->
+                    registrarVoto(callback, chatId, messageId, edicao, palpites, acao, hash);
+            default -> "Ação não reconhecida";
+        };
+    }
+
+    private String abrirCategoria(
+            long chatId, OscarEdition edicao, Map<String, String> palpites, String hash) {
+        for (Categoria categoria : edicao.categorias()) {
+            if (hash(categoria.id()).equals(hash)) {
+                perguntar(chatId, edicao, categoria, palpites, ALTERAR_VOTO);
                 return "";
             }
-            case ABRIR_CATEGORIA -> {
-                for (Categoria categoria : edicao.categorias()) {
-                    if (hash(categoria.id()).equals(hash)) {
-                        perguntar(chatId, edicao, categoria, palpites, ALTERAR_VOTO);
-                        return "";
+        }
+        return avisarListaAtualizada(chatId);
+    }
+
+    private String registrarVoto(
+            CallbackQuery callback,
+            long chatId,
+            int messageId,
+            OscarEdition edicao,
+            Map<String, String> palpites,
+            String acao,
+            String hash) {
+        for (Categoria categoria : edicao.categorias()) {
+            for (String indicado : categoria.indicados()) {
+                if (hash(categoria.id(), indicado).equals(hash)) {
+                    registrar(callback, edicao, categoria, indicado);
+                    palpites.put(categoria.id(), indicado);
+                    telegramFacade.editarMensagemHtml(
+                            chatId, messageId, linha(categoria, "✅ " + indicado));
+                    if (VOTAR_NA_SEQUENCIA.equals(acao)) {
+                        perguntarProximaOuFinalizar(chatId, edicao, palpites);
+                    } else {
+                        enviarMenu(chatId, edicao, palpites);
                     }
+                    return "Palpite registrado!";
                 }
-            }
-            case VOTAR_NA_SEQUENCIA, ALTERAR_VOTO -> {
-                for (Categoria categoria : edicao.categorias()) {
-                    for (String indicado : categoria.indicados()) {
-                        if (hash(categoria.id(), indicado).equals(hash)) {
-                            registrar(callback, edicao, categoria, indicado);
-                            palpites.put(categoria.id(), indicado);
-                            telegramFacade.editarMensagemHtml(
-                                    chatId, messageId, linha(categoria, "✅ " + indicado));
-                            if (VOTAR_NA_SEQUENCIA.equals(acao)) {
-                                perguntarProximaOuFinalizar(chatId, edicao, palpites);
-                            } else {
-                                enviarMenu(chatId, edicao, palpites);
-                            }
-                            return "Palpite registrado!";
-                        }
-                    }
-                }
-            }
-            default -> {
-                return "Ação não reconhecida";
             }
         }
+        return avisarListaAtualizada(chatId);
+    }
+
+    private String avisarListaAtualizada(long chatId) {
         sendPlain(chatId, "🔄 A lista de indicados mudou. Mande de novo: " + PREFIXO);
         return "Lista atualizada";
     }
@@ -268,7 +284,7 @@ public class OscarHandler extends AbstractCommandHandler {
             String acaoDoVoto) {
         StringBuilder texto =
                 new StringBuilder(
-                        "🏆 Oscar %d — <b>%s</b> (%d/%d)\n\n"
+                        "🏆 Oscar %d — <b>%s</b> (%d/%d)%n%n"
                                 .formatted(
                                         edicao.ano(),
                                         utils.escapeHtml(categoria.nome()),
@@ -294,7 +310,7 @@ public class OscarHandler extends AbstractCommandHandler {
         int total = edicao.categorias().size();
         boolean encerrado = oscarService.palpitesEncerrados(edicao);
         String texto =
-                "🎬 Oscar %d: você tem %d de %d palpites.\n"
+                "🎬 Oscar %d: você tem %d de %d palpites.%n"
                         .formatted(edicao.ano(), palpites.size(), total);
 
         List<InlineKeyboardButton[]> linhas = new ArrayList<>();

@@ -161,9 +161,7 @@ public class CommandHandler {
         }
 
         // 3. buscar / estreias / lancamentos
-        if (normalized.startsWith(MovieHandler.PREFIXO_BUSCAR)
-                || normalized.startsWith(MovieHandler.PREFIXO_ESTREIAS)
-                || normalized.startsWith(MovieHandler.PREFIXO_LANCAMENTOS)) {
+        if (isMovieCommand(normalized)) {
             movieHandler.processarComando(update);
             return true;
         }
@@ -211,6 +209,12 @@ public class CommandHandler {
         }
 
         return false;
+    }
+
+    private boolean isMovieCommand(String normalized) {
+        return normalized.startsWith(MovieHandler.PREFIXO_BUSCAR)
+                || normalized.startsWith(MovieHandler.PREFIXO_ESTREIAS)
+                || normalized.startsWith(MovieHandler.PREFIXO_LANCAMENTOS);
     }
 
     private boolean isBirthdayCommand(String normalized) {
