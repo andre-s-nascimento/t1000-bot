@@ -5,6 +5,23 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e o projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [2.15.2] — 2027-01-01
+
+### Fixed
+
+- **Acessibilidade do painel Admin**: removidos nomes acessíveis divergentes dos rótulos visíveis e ajustada a semântica do controle de habilitação de anúncios.
+- **Abas do painel Admin**: corrigido o aninhamento do HTML que deixava Monitoramento e Moderação em branco.
+
+### Changed
+
+- **Painel Admin**: abas principais e sub-abas agora usam um estilo visual unificado, responsivo e adaptado às cores Bootstrap dos temas claro e escuro.
+- **Navegação do painel**: aba e sub-aba selecionadas são restauradas após recarregar ou concluir comandos que redirecionam para o painel.
+- **Tema**: opção claro/escuro permanece visível em telas menores e continua lembrando a preferência escolhida.
+
+### Tests
+
+- Adicionados cenários E2E para persistência das abas após recarregar e redirecionar, além da preferência de tema.
+
 ## [2.15.1] — 2027-01-01
 
 ### Fixed

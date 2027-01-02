@@ -49,9 +49,17 @@ body {
 .card-header {
     background: var(--bs-secondary-bg);
     font-weight: 600;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
     padding: 0.7rem 1rem;
     border-bottom: 1px solid var(--bs-border-color-translucent);
     border-radius: 0.6rem 0.6rem 0 0 !important;
+}
+
+.card-header .feature-off-badge {
+    margin-left: auto;
 }
 
 .card-body {
@@ -76,47 +84,66 @@ body {
     white-space: nowrap;
 }
 
-/* Tabs */
-.nav-tabs {
+/* Navegação principal e sub-abas */
+.nav-tabs,
+.sub-nav-tabs {
+    display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    gap: 0.15rem;
-    padding-bottom: 0.2rem;
-    border-bottom: 1px solid var(--bs-border-color);
+    scroll-snap-type: x proximity;
+    gap: 0.25rem;
+    padding: 0.3rem;
+    margin: 0.75rem 0;
+    background: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: 0.75rem;
 }
 
-.nav-tabs::-webkit-scrollbar {
+.nav-tabs::-webkit-scrollbar,
+.sub-nav-tabs::-webkit-scrollbar {
     display: none;
 }
 
-.nav-tabs .nav-item {
+.nav-tabs .nav-item,
+.sub-nav-tabs .nav-item {
     flex-shrink: 0;
+    scroll-snap-align: start;
 }
 
-.nav-tabs .nav-link {
-    padding: 0.55rem 0.85rem;
-    font-size: 0.85rem;
+.nav-tabs .nav-link,
+.sub-nav-tabs .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0.45rem 0.8rem;
+    margin: 0;
+    font-size: 0.875rem;
     font-weight: 500;
     white-space: nowrap;
-    border-radius: 0.5rem 0.5rem 0 0;
+    border-radius: 0.55rem;
     border: 1px solid transparent;
     color: var(--bs-secondary-color);
-    transition: all var(--tmill-transition);
+    background: transparent;
+    transition: color var(--tmill-transition), background-color var(--tmill-transition),
+        border-color var(--tmill-transition), box-shadow var(--tmill-transition);
     position: relative;
 }
 
-.nav-tabs .nav-link:hover {
+.nav-tabs .nav-link:hover,
+.sub-nav-tabs .nav-link:hover {
     background: var(--bs-secondary-bg);
     color: var(--bs-body-color);
 }
 
-.nav-tabs .nav-link.active {
+.nav-tabs .nav-link.active,
+.sub-nav-tabs .nav-link.active {
     background: var(--bs-body-bg);
-    border-color: var(--bs-border-color) var(--bs-border-color) var(--bs-body-bg);
+    border-color: var(--bs-border-color);
     font-weight: 600;
     color: var(--bs-primary);
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.06);
 }
 
 /* Botões em mobile */
@@ -265,17 +292,6 @@ body {
     opacity: 0.5;
 }
 
-/* Tab indicator */
-.nav-tabs .nav-link.active::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: var(--bs-primary);
-}
-
 /* Footer */
 footer {
     font-size: 0.8rem;
@@ -305,19 +321,6 @@ a {
 
 a:hover {
     text-decoration: underline;
-}
-
-/* Dark mode tweaks */
-[data-bs-theme="dark"] .card-header {
-    background: #2b3035;
-}
-
-[data-bs-theme="dark"] .status-bar {
-    background: #212529;
-}
-
-[data-bs-theme="dark"] .result-box {
-    background: #2b3035;
 }
 
 /* ============================================================
@@ -459,15 +462,6 @@ a:hover {
     }
 }
 
-/* Abas com scroll-snap para parar em cada aba */
-.nav-tabs {
-    scroll-snap-type: x proximity;
-}
-
-.nav-tabs .nav-item {
-    scroll-snap-align: start;
-}
-
 /* Indicador visual de overflow à direita (mobile/tablet) */
 .nav-tabs-wrapper {
     position: relative;
@@ -480,7 +474,7 @@ a:hover {
     right: 0;
     bottom: 0;
     width: 32px;
-    background: linear-gradient(to right, transparent, var(--bs-body-bg));
+    background: linear-gradient(90deg, transparent, var(--bs-tertiary-bg));
     pointer-events: none;
     opacity: 0.9;
     border-radius: 0 0.5rem 0 0;
@@ -503,73 +497,10 @@ a:hover {
     }
 }
 
-/* ============================================================
-   Fase 4c — Sub-navegação (nav-pills aninhado em abas-pai)
-   ============================================================ */
-
-/* Container das sub-tabs: fica logo abaixo da nav principal */
-.sub-nav-tabs {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 0.25rem;
-    padding: 0.25rem;
-    margin: 0.75rem 0 0.5rem 0;
-    background: var(--bs-tertiary-bg);
-    border-radius: 0.5rem;
-    border: 1px solid var(--bs-border-color-translucent);
-}
-
-.sub-nav-tabs::-webkit-scrollbar {
-    display: none;
-}
-
-.sub-nav-tabs .nav-item {
-    flex-shrink: 0;
-}
-
-.sub-nav-tabs .nav-link {
-    padding: 0.4rem 0.8rem;
-    font-size: 0.85rem;
-    font-weight: 500;
-    white-space: nowrap;
-    border-radius: 0.4rem;
-    border: 1px solid transparent;
-    color: var(--bs-secondary-color);
-    background: transparent;
-    transition: all var(--tmill-transition);
-    position: relative;
-}
-
-.sub-nav-tabs .nav-link:hover {
-    background: var(--bs-secondary-bg);
-    color: var(--bs-body-color);
-}
-
-.sub-nav-tabs .nav-link.active {
-    background: var(--bs-body-bg);
-    color: var(--bs-primary);
-    font-weight: 600;
-    border-color: var(--bs-border-color);
-    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.06);
-}
-
-/* Dark mode: mantém contraste adequado */
-[data-bs-theme="dark"] .sub-nav-tabs {
-    background: #1a1d20;
-}
-
-[data-bs-theme="dark"] .sub-nav-tabs .nav-link.active {
-    background: #2b3035;
-    border-color: #495057;
-}
-
 /* Mobile: pills um pouco menores, mas mantendo alvo de toque */
 @media (max-width: 767.98px) {
+    .nav-tabs .nav-link,
     .sub-nav-tabs .nav-link {
         padding: 0.5rem 0.7rem;
-        font-size: 0.85rem;
     }
 }

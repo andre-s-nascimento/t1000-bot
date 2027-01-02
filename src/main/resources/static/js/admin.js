@@ -10,10 +10,13 @@
     // ================================================================
     // TEMA (claro/escuro)
     // ================================================================
+    var ADMIN_MAIN_TAB_KEY = 'tmill-admin-main-tab';
+    var ADMIN_SUB_TAB_KEY_PREFIX = 'tmill-admin-sub-tab:';
+
     window.toggleTheme = function () {
         var current = document.documentElement.getAttribute('data-bs-theme') || 'light';
         var next = current === 'light' ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-bs-theme', next);
+        document.documentElement.dataset.bsTheme = next;
         localStorage.setItem('tmill-theme', next);
         updateThemeUI();
     };
@@ -25,10 +28,10 @@
         if (icon && label) {
             if (current === 'dark') {
                 icon.className = 'bi bi-sun';
-                label.textContent = 'Claro';
+                label.textContent = 'Tema claro';
             } else {
                 icon.className = 'bi bi-moon-stars';
-                label.textContent = 'Escuro';
+                label.textContent = 'Tema escuro';
             }
         }
     }
@@ -831,6 +834,65 @@
         document.documentElement.dataset.featureFlagsLoaded = 'true';
     };
 
+    function findAvailableTab(navList, tabId) {
+        var tab = tabId ? document.getElementById(tabId) : null;
+        if (!tab || !navList.contains(tab) || tab.closest('[data-feature-disabled="true"]')) {
+            return null;
+        }
+        return tab;
+    }
+
+    function restoreSubTabs(mainTab) {
+        var href = mainTab.getAttribute('href');
+        var panel = href && href.charAt(0) === '#' ? document.getElementById(href.substring(1)) : null;
+        if (!panel) return;
+
+        panel.querySelectorAll('.sub-nav-tabs').forEach(function (navList) {
+            if (!navList.id) return;
+            var storedTabId = localStorage.getItem(ADMIN_SUB_TAB_KEY_PREFIX + navList.id);
+            var storedTab = findAvailableTab(navList, storedTabId);
+            if (storedTab && !storedTab.classList.contains('active')) {
+                bootstrap.Tab.getOrCreateInstance(storedTab).show();
+            }
+        });
+    }
+
+    function initializeAdminTabs() {
+        var mainNav = document.getElementById('adminTabs');
+        if (!mainNav) return;
+
+        mainNav.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (tab) {
+            tab.addEventListener('show.bs.tab', function () {
+                localStorage.setItem(ADMIN_MAIN_TAB_KEY, tab.id);
+            });
+            tab.addEventListener('shown.bs.tab', function () {
+                restoreSubTabs(tab);
+            });
+        });
+
+        document.querySelectorAll('.sub-nav-tabs').forEach(function (navList) {
+            if (!navList.id) return;
+            navList.querySelectorAll('[data-bs-toggle="pill"]').forEach(function (tab) {
+                tab.addEventListener('show.bs.tab', function () {
+                    localStorage.setItem(ADMIN_SUB_TAB_KEY_PREFIX + navList.id, tab.id);
+                });
+            });
+        });
+
+        if (window.location.hash) return;
+
+        var storedMainTabId = localStorage.getItem(ADMIN_MAIN_TAB_KEY);
+        var mainTab = findAvailableTab(mainNav, storedMainTabId)
+            || mainNav.querySelector('[data-bs-toggle="tab"].active');
+        if (!mainTab) return;
+
+        if (mainTab.classList.contains('active')) {
+            restoreSubTabs(mainTab);
+        } else {
+            bootstrap.Tab.getOrCreateInstance(mainTab).show();
+        }
+    }
+
     // ================================================================
     // INIT
     // ================================================================
@@ -898,6 +960,7 @@
         // ------------------------------------------------------------
         // Fase 4c: deep links antigos (#copa, #auto, #features, #aniversarios)
         // ------------------------------------------------------------
+        initializeAdminTabs();
         handleLegacyDeepLinks();
     });
 
