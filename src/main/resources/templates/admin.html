@@ -31,7 +31,7 @@
             var saved = localStorage.getItem('tmill-theme');
             var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             var theme = saved || (prefersDark ? 'dark' : 'light');
-            document.documentElement.setAttribute('data-bs-theme', theme);
+            document.documentElement.dataset.bsTheme = theme;
         })();
     </script>
 </head>
@@ -41,7 +41,7 @@
     <!-- NAVBAR -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top" aria-label="Navegação principal">
         <div class="container">
-            <a class="navbar-brand" th:href="@{/admin}" aria-label="Página inicial do painel">
+            <a class="navbar-brand" th:href="@{/admin}">
                 <span class="bi bi-robot" aria-hidden="true"></span> T-Mill Admin
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
@@ -54,7 +54,7 @@
                         <button type="button" class="theme-toggle" onclick="toggleTheme()"
                             aria-label="Alternar tema claro/escuro">
                             <span class="bi bi-moon-stars" id="themeIcon" aria-hidden="true"></span>
-                            <span id="themeLabel" class="d-none d-lg-inline">Escuro</span>
+                            <span id="themeLabel">Tema escuro</span>
                         </button>
                     </li>
                     <li class="nav-item">
@@ -211,8 +211,7 @@
                     <div class="col-12 col-md-6">
                         <form th:action="@{/admin-web/test-azure-tts}" method="post"
                             data-feature="transcription.enabled">
-                            <button type="submit" class="btn btn-outline-secondary"
-                                aria-label="Testar Azure TTS com mensagem fixa">
+                            <button type="submit" class="btn btn-outline-secondary">
                                 <span class="bi bi-cloud" aria-hidden="true"></span> Testar Azure TTS (fixo)
                             </button>
                         </form>
@@ -271,8 +270,7 @@
                                     <span class="bi bi-calendar-week" aria-hidden="true"></span> Weekly Digest
                                 </button>
                             </form>
-                            <!-- NOVO BLOCO: SUBSTITUA O ANTIGO POR ESTE -->
-                                                    <!-- Card do Mexilhão -->
+                        </fieldset>
                         <!-- Card do Mexilhão -->
                         <div class="card mt-3" data-feature="mexilhao.ranking.enabled">
                             <div class="card-header">
@@ -325,8 +323,6 @@
                                 </form>
                             </div>
                         </div>
-                            </div>
-                        </fieldset>
                         <div class="row mt-2">
                             <div class="col-12 col-md-8">
                                 <form th:action="@{/admin-web/custom-digest}" method="post"
@@ -365,8 +361,7 @@
                             <legend class="sr-only">Ações da Copa</legend>
                             <span class="feature-off-badge" hidden>🔒 Desativado</span>
                             <form th:action="@{/admin-web/test-worldcup}" method="post" class="d-inline-block">
-                                <button type="submit" class="btn btn-warning" th:disabled="${!worldcupEnabled}"
-                                    aria-label="Enviar manual para todos os chats">
+                                <button type="submit" class="btn btn-warning" th:disabled="${!worldcupEnabled}">
                                     <span class="bi bi-send" aria-hidden="true"></span> Enviar Manual (todos)
                                 </button>
                             </form>
@@ -398,8 +393,7 @@
                                         <option th:each="id : ${availableChatIds}" th:value="${id}" th:text="${id}">
                                         </option>
                                     </select>
-                                    <button type="submit" class="btn btn-info btn-sm"
-                                        aria-label="Recarregar e notificar">
+                                    <button type="submit" class="btn btn-info btn-sm">
                                         <span class="bi bi-bell" aria-hidden="true"></span> Reload + Notificar
                                     </button>
                                 </div>
@@ -424,7 +418,7 @@
                                         </option>
                                     </select>
                                     <button type="submit" class="btn btn-secondary btn-sm"
-                                        th:disabled="${!worldcupEnabled}" aria-label="Enviar meio-dia para showcase">
+                                        th:disabled="${!worldcupEnabled}">
                                         <span class="bi bi-star" aria-hidden="true"></span> Meio-dia Showcase
                                     </button>
                                 </div>
@@ -445,7 +439,7 @@
                                         </option>
                                     </select>
                                     <button type="submit" class="btn btn-secondary btn-sm"
-                                        th:disabled="${!worldcupEnabled}" aria-label="Enviar noite para showcase">
+                                        th:disabled="${!worldcupEnabled}">
                                         <span class="bi bi-star" aria-hidden="true"></span> Noite Showcase
                                     </button>
                                 </div>
@@ -1181,8 +1175,8 @@
 
                                 <!-- Enabled -->
                                 <div class="form-check form-switch mb-3">
-                                    <input class="form-check-input" type="checkbox" role="switch" id="reminderEnabled"
-                                        name="enabled" checked>
+                                    <input class="form-check-input" type="checkbox" id="reminderEnabled" name="enabled"
+                                        checked>
                                     <label class="form-check-label" for="reminderEnabled">
                                         Habilitado
                                     </label>

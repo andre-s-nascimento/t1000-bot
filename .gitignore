@@ -89,3 +89,7 @@ config/prod-ca-2021.crt
 
 /frontend
 src/main/resources/torrent-lancamentos.json
+
+# Local-only Copilot customizations
+/.github/copilot-instructions.md
+/.github/agents/t1000-senior-dev.agent.md

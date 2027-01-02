@@ -1,6 +1,6 @@
 # 🎬 T-1000 Bot
 
-> **Versão: v2.15.1** | Data: 2027-01-01
+> **Versão: v2.15.2** | Data: 2027-01-01
 >
 > _Evolução do T1000 Bot — de bot simples para plataforma de entretenimento inteligente, assíncrona e observável._
 
@@ -12,7 +12,7 @@ Bot para Telegram que **transcreve áudios** com IA (Whisper + refinamento OpenA
 ![Tests](https://img.shields.io/badge/tests-360%2B_passing-success)
 ![Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
-![Status](https://img.shields.io/badge/status-v2.15.1-blueviolet)
+![Status](https://img.shields.io/badge/status-v2.15.2-blueviolet)
 ![CI](https://github.com/andre-s-nascimento/t1000-bot/actions/workflows/ci.yml/badge.svg)
 
 ---
@@ -282,6 +282,10 @@ Todas as funcionalidades críticas (incluindo o agendamento do novo Ranking Mexi
 
 **Painel Web (Thymeleaf):** `/admin-web` (autenticado via Google OAuth2)
 
+- Abas e subabas responsivas, incluindo Monitoramento e Moderação.
+- O botão de tema alterna entre claro e escuro; a preferência fica salva no navegador.
+- A aba e a subaba selecionadas são restauradas após recarregar ou concluir comandos que redirecionam ao painel.
+
 **API REST:**
 
 | Endpoint                        | Método | Descrição                                                               |
@@ -507,7 +511,7 @@ O projeto usa uma estratégia de testes em camadas:
 
 - **Testes unitários** (mockito + assertj) — executados com `./gradlew unitTest` ou `./gradlew test`.
 - **Testes de integração** (Testcontainers com PostgreSQL, MongoDB e Kafka) — executados como parte de `./gradlew test`.
-- **Testes E2E** (Playwright) — cobrem os deep links do painel web. **Requer a aplicação rodando** em `localhost:9323` (`./gradlew bootRun`). Execute com `npx playwright test`.
+- **Testes E2E** (Playwright) — cobrem deep links, navegação e tema do painel. Requerem a aplicação em `localhost:8082` e segurança desabilitada apenas em ambiente de desenvolvimento. Em `src/test/e2e`, instale as dependências com `npm ci`, instale o Chromium com `npx playwright install chromium` e execute `npm test`. Use `ADMIN_BASE_URL` para outro endereço.
 
 ### 🎨 Formatação
 
@@ -744,6 +748,11 @@ Andre Nascimento
 ---
 
 ## 📋 Changelog resumido
+
+🆕 **v2.15.2 — Painel administrativo** (2027-01-01)
+
+- Visual padronizado, temas claro e escuro e restauração da navegação após comandos.
+- Correção das abas Monitoramento e Moderação e ajustes de acessibilidade.
 
 🆕 **v2.15.1 — Automação de PRs e publicação** (2027-01-01)
 
